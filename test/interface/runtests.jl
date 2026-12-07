@@ -30,6 +30,7 @@ include("data_components/metabolic_class.jl")  #
 include("data_components/growth.jl")           #
 include("data_components/efficiency.jl")       #
 
+include("data_components/trophic_type.jl")
 include("data_components/carrying_capacity.jl")
 include("data_components/hill_exponent.jl")
 include("data_components/maximum_consumption.jl")

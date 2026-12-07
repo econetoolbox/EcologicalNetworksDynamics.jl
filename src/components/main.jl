@@ -18,15 +18,16 @@ include("./temperature.jl")
 # First example of a nodes class.
 include("./species.jl")
 
+# First example of nodes data.
+include("./trophic_type.jl")
+
 # First example of an edges web.
 include("./foodweb.jl")
-# HERE: introduce properly orthogonal (:producer/:consumer) orthogonal component..
-# unless it's already :metabolic_class?
 
-# First example of nodes data.
+# First example of *numeric* nodes data.
 include("./body_mass.jl")
 
-# Non-numeric nodes data, that require checking against model values.
+# First example of nodes data, that require checking against model values.
 include("./metabolic_class.jl")
 
 # Nodes data only relevant to a sub-class.

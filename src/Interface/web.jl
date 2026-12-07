@@ -8,7 +8,7 @@ abstract type ReflexiveWebMatrixBlueprint <: WebBlueprint end
 abstract type ReflexiveWebAdjacencyBlueprint <: WebBlueprint end
 
 "Typical setup for a component bringing a new reflexive web to the network."
-function define_reflexive_web_component(mod::Module, s::SL.Web)
+function define_reflexive_web_component(mod::Module, s::SL.Web; implied = [])
     S = typeof(s)
     prop, Prop = SL.propnames(s)
     src = SL.source(s)
@@ -47,7 +47,8 @@ function define_reflexive_web_component(mod::Module, s::SL.Web)
             end
             export Matrix
             IT.register_blueprint(Matrix, "boolean matrix of $($w) links"; s,
-                implied = [Class], # Infer number of class nodes from matrix size.
+                # Infer number of class nodes from matrix size.
+                implied = [Class, $(implied...)],
             )
         end,
     )
@@ -62,7 +63,8 @@ function define_reflexive_web_component(mod::Module, s::SL.Web)
             end
             export Adjacency
             IT.register_blueprint(Adjacency, "adjacency list of $($w) links"; s,
-                implied = [Class], # Infer number or names of class nodes from the lists.
+                # Infer number or names of class nodes from the lists.
+                implied = [Class, $(implied...)],
             )
         end,
     )
@@ -309,19 +311,22 @@ end
 #-------------------------------------------------------------------------------------------
 # Expand.
 
-function expand!(md::Model, s::SL.Web, A::AbstractSparseMatrix)
-    topology = ST.SparseReflexive(A)
-    expand!(md, s, topology)
-end
+# Construct topology from web input.
+ST.Topology(::Model, ::SL.Web, A::AbstractSparseMatrix) = ST.SparseReflexive(A)
 
-function expand!(md::Model, s::SL.Web, adj::BinAdjacency)
+# Make sure to correctly reorder nodes when given adjacency data.
+function ST.Topology(md::Model, s::SL.Web, adj::BinAdjacency)
     c = SL.sourcename(s)
     ix = getproperty(md, c)._index
     n = length(ix)
     to_i(l) = ST.to_index(ix, l)
-    topology = ST.SparseReflexive(n, I.map(adj) do (src, sub)
+    ST.SparseReflexive(n, I.map(adj) do (src, sub)
         (to_i(src), I.map(to_i, sub))
     end)
+end
+
+function expand!(md::Model, s::SL.Web, data)
+    topology = ST.Topology(md, s, data)
     expand!(md, s, topology)
 end
 
@@ -330,11 +335,7 @@ function expand!(md::Model, s::SL.Web, top::Topology)
     w = SL.webname(s)
     network = ST.network(md)
     ST.add_web!(network, w, (c, c), top)
-    post_expand!(md, s)
 end
-
-# Extension point.
-post_expand!(::Model, ::SL.Web) = nothing
 
 #-------------------------------------------------------------------------------------------
 # Obtain.

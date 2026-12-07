@@ -37,6 +37,21 @@
   departing from traditional Julia field assignment semantics for this syntax.
   In particular `model.body_mass` does *not* become an alias for the RHS input.
 
+- `TrophicType` is now a node field on its own, specifying which species are
+  `:producer`s or `:consumer`s. It is still implied the foodweb:
+  ```
+  m = Model(Foodweb([:a => [:b, :c]]))
+  m.species.trophic_type == [:consumer, :producer, :producer]
+  ```
+  But it is not *defined* by the foodweb anymore, resulting in that a consumer
+  with all preys becoming extinct does not "become a producer".
+  You can also use it to explicitly model predators with a growth rate:
+  ```
+  m = Model(Foodweb([:a => [:b]]), TrophicType(:producer)) # HERE: fix.
+  m.species.trophic_type == [:producer, :producer]
+  m.trophic.matrix == [1 0; 0 0]
+  ```
+
 # Breaking
 
 - Subclasses of nodes are now classes of their own right,

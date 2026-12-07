@@ -1,6 +1,6 @@
 module FoodwebDef
 using EcologicalNetworksDynamics.Interface:
-    EN, ST, CS, IT, SL, VW, Network, Model, @alias, argerr
+    EN, I, ST, CS, IT, SL, VW, Network, Model, @alias, argerr
 using EcologicalNetworksDynamics.KwargsHelpers
 using EcologicalNetworksDynamics.Display: reset
 
@@ -22,7 +22,30 @@ SL.propnames(::S) = (:trophic, :Trophic)
 SL.is_symmetric(::S) = false
 SL.is_sparse(::S) = true
 
-const Foodweb, _Foodweb = IT.define_reflexive_web_component(EN, s)
+const Foodweb, _Foodweb = IT.define_reflexive_web_component(EN, s;
+    implied = [EN.TrophicType])
+
+# Species with no preys are typically inferred to be producers.
+function IT.implied(::S, ::EN._TrophicType, bp::Foodweb.Matrix)
+    (; A) = bp
+    n_preys = I.map(sum, eachrow(A))
+    EN.TrophicType.Raw([n > 0 ? :consumer : :producer for n in n_preys])
+end
+
+function IT.implied(::S, ::EN._TrophicType, bp::Foodweb.Adjacency)
+    (; A) = bp
+    map = IT.Map([
+        sp => begin
+            if haskey(A, sp) && !isempty(A[sp])
+                :consumer
+            else
+                :producer
+            end
+        end
+        for sp in IT._all_refs(A)
+    ])
+    EN.TrophicType.Map(map)
+end
 
 # Community consistency aliases.
 @alias foodweb trophic
@@ -32,8 +55,7 @@ const Foodweb, _Foodweb = IT.define_reflexive_web_component(EN, s)
 # ==========================================================================================
 # Web-derived classes and webs.
 
-function IT.post_expand!(md::Model, s::S)
-    nw = ST.network(md)
+function trigger(nw::ST.Network, md::Model)
     topology = ST.web(md, s).topology
 
     # Every node becomes associated with a trophic level.
@@ -43,16 +65,10 @@ function IT.post_expand!(md::Model, s::S)
 
     # The foodweb defines new categories of species.
     ST.add_subclass!(nw, :tops, :species, ST.sources_mask(topology))
-    ST.add_subclass!(nw, :producers, :species, ST.sinks_mask(topology))
     ST.add_subclass!(nw, :preys, :species, ST.nonsources_mask(topology))
-    ST.add_subclass!(nw, :consumers, :species, ST.nonsinks_mask(topology))
 
     # And also new webs with special trophic links highlighted.
     (; S) = md
-
-    # Producers matrix.
-    n = ST.class(nw, :producers) |> length
-    ST.add_web!(nw, :inter_producer, (:producers, :producers), ST.FullReflexive(n))
 
     # Herbivory matrix: consumers-to-producers.
     mat = spzeros(Bool, S, S)
@@ -68,39 +84,25 @@ function IT.post_expand!(md::Model, s::S)
     end
     ST.add_web!(nw, :carnivory, (:species, :species), ST.SparseReflexive(mat))
 end
+CS.add_trigger!([Foodweb], trigger)
 
 depends = (Foodweb,)
-p, _P = SL.Class(:producers)
-c, _C = SL.Class(:consumers)
-t, _T = SL.Class(:tops)
-r, _R = SL.Class(:preys)
-# TODO: fix that there is no need for a short prefix for them: subclasses.
-SL.name_variants(::_P) = (:_, :producer, :producers, :Producer, :Producers)
-SL.name_variants(::_C) = (:_, :consumer, :consumers, :Consumer, :Consumers)
+const t, _T = SL.Class(:tops)
+const r, _R = SL.Class(:preys)
 SL.name_variants(::_T) = (:_, :top, :tops, :Top, :Tops)
 SL.name_variants(::_R) = (:_, :prey, :preys, :Preys, :Preys)
-SL.component(::Union{_P,_C,_T,_R}) = Foodweb
-IT.define_class_properties(EN, p; depends)
-IT.define_class_properties(EN, c; depends)
+SL.component(::Union{_T,_R}) = Foodweb
 IT.define_class_properties(EN, t; depends)
 IT.define_class_properties(EN, r; depends)
 
-p, _P = SL.Web(:inter_producer)
-SL.name_variants(::_P) = (:inter_producer, :InterProducers)
-SL.sidenames(::_P) = (:producers, :producers)
-SL.is_sparse(::_P) = false
-SL.is_symmetric(::_P) = false
-IT.define_web_properties(EN, p; depends)
-@alias producers.matrix inter_producer.matrix
-
-h, _H = SL.Web(:herbivory)
-c, _C = SL.Web(:carnivory)
+const h, _H = SL.Web(:herbivory)
+const c, _C = SL.Web(:carnivory)
 SL.name_variants(::_H) = (:herbivory, :Herbivory)
 SL.name_variants(::_C) = (:carnivory, :Carnivory)
-SL.component(::Union{_P, _H, _C}) = Foodweb
-SL.sidenames(::Union{_H, _C}) = (:species, :species)
-SL.is_sparse(::Union{_H, _C}) = true
-SL.is_symmetric(::Union{_H, _C}) = false
+SL.component(::Union{_H,_C}) = Foodweb
+SL.sidenames(::Union{_H,_C}) = (:species, :species)
+SL.is_sparse(::Union{_H,_C}) = true
+SL.is_symmetric(::Union{_H,_C}) = false
 IT.define_web_properties(EN, h; depends)
 IT.define_web_properties(EN, c; depends)
 
@@ -225,22 +227,23 @@ end
 # ==========================================================================================
 
 # Display.
-function CS.shortline(io::IO, model::Model, ::_Foodweb)
+function CS.shortline(io::IO, md::Model, ::_Foodweb)
     cc, fc, rs = CS.component_color, CS.field_color, reset
-    l = model.trophic.n_links
-    p = model.producers.count
-    c = model.consumers.count
-    r = model.preys.count
-    t = model.tops.count
+    tp = ST.web(md, s).topology
+    l = md.trophic.n_links
+    b = sum(ST.sinks_mask(tp))
+    d = sum(ST.nonsinks_mask(tp))
+    y = sum(ST.nonsources_mask(tp))
+    t = sum(ST.sources_mask(tp))
     n(n) = n > 0 ? "$n" : "no"
-    s(n) = n > 1 ? "s" : ""
+    ss(n) = n > 1 ? "s" : ""
     print(
         io,
-        "$(cc)Foodweb$rs: $fc$(n(l))$rs link$(s(l)), \
-         $fc$(n(p))$rs producer$(s(p)), \
-         $fc$(n(c))$rs consumer$(s(c)), \
-         $fc$(n(r))$rs prey$(s(r)), \
-         $fc$(n(t))$rs top$(s(t)).",
+        "$(cc)Foodweb$rs: $fc$(n(l))$rs link$(ss(l)), \
+         $fc$(n(b))$rs bottom$(ss(b)), \
+         $fc$(n(d))$rs predating, \
+         $fc$(n(y))$rs preyed, \
+         $fc$(n(t))$rs top$(ss(t)).",
     )
 end
 
