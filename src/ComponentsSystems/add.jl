@@ -2,52 +2,47 @@
 #
 # The expansion procedure is rather general,
 # as it assumes that several blueprints are added at once
-# and that they constitute an ordered *forest*
-# since they each may imply "sub-blueprints".
+# and that they constitute a *forest* since they each may imply "sub-blueprints".
 #
 # In addition, the caller can provide:
 #   - `defaults`: a set of blueprints to be automatically added
 #      if not explicitly provided as the main input.
 #   - `hooks`: a set of blueprints to be automatically added
 #      if either defaults or given blueprints require it.
-#   - `excluded/without`: a set of components to explicitly not pick
+#   - `excluded/without`: a set of components to explicitly *not* pick
 #      from the defaults or the hooks.
 #
 # The challenge here is to correctly check for conflicts/inconsistencies etc.
 # and then pick a correct expansion order.
-# Here is the general procedure without additional options:
-#   - The forest is visited pre-order to collect the corresponding graph of sub-blueprints:
-#     the ones given by the caller are root nodes.
+# Here is the general procedure (without additional options):
+#   - The set of 'root' components (explicitly added) is collected.
+#   - The forest is visited pre-order to collect implied blueprints.
 #     - Ignore implied blueprints for components already in the system.
-#     - Build implied blueprints if they are not going to be added.
-#     - Ignore implied blueprints if they are going to be added.
-#     - Error if any implied component is already implied by another blueprint
-#       and the two blueprints differ.
-#     - Error if any required components was supposed to be excluded.
+#     - Ignore implied blueprints for root components.
+#     - Build implied blueprints otherwise.
+#     - Error if two implied blueprints would bring the same component but they differ.
+#     - Error if any required component was supposed to be excluded.
 #   - When collection is over, decide whether to construct the defaults blueprints
-#     and append them at the end of the forest.
-#     Do this in pre-order again like an extension of the above step.
+#     and append them to the forest, in pre-order again like an extension of the above step.
 #   - Second traversal: visit the forest post-order to:
-#     - Error if any implied component conflicts with components already in the system.
-#     - Check requirements/conflicts against components already implied in pre-order.
+#     - Check requirements/conflicts against first traversal collection.
 #     - Trigger any required 'hook' by appending them to the forest (pre-order)
 #       if this can avoid a 'MissingRequiredComponent' error.
-#     - Run the `early_check`.
+#     - Run `early_check`.
 #     - Record requirements to determine the expansion order.
 #   - Consume the forest from requirements to dependents to:
-#     - Run the late `check`.
+#     - Run the `late_check`.
 #     - Expand the blueprint into a component.
 #     - Execute possible triggers.
 cd(a...) = compdisplay(a...; color = true)
 bd(a...) = bpdisplay(a...; color = true)
 
-# Prepare thorough analysis of recursive sub-blueprints possibly implied
-# by the blueprints received.
+# Prepare thorough analysis of recursive sub-blueprints, possibly implied by the roots.
 # Reify the underlying 'forest' structure.
 struct Node
-    blueprint::Blueprint # Owned copy, so it doesn't leave refs to add! caller.
-    parent::Option{Node}
-    children::Vector{Node}
+    blueprint::Blueprint
+    parent::Option{Node} # Only set for implied blueprints.
+    children::Vector{Node} # Only meaningful if some blueprints are implied.
 end
 
 # Internal state of the add! procedure.
@@ -90,32 +85,17 @@ struct AddState{V}
 end
 is_excluded(add::AddState, cp::CompRef) = any(X <: component_type(cp) for X in add.excluded)
 is_brought(add::AddState, cp::CompRef) =
-    any(BP <: component_type(cp) for BP in keys(add.brought))
+    any(Already <: component_type(cp) for Already in keys(add.brought))
 
-#-------------------------------------------------------------------------------------------
-# Recursively create during first pass, pre-order,
-# possibly checking the indexed list of nodes already brought.
-function Node(blueprint::Blueprint, parent::Option{Node}, system::System, add::AddState)
+function add_to_broughts!(add::AddState, node::Node)
     (; brought) = add
-
-    # Create node and connect to parent, without its children yet.
-    node = Node(blueprint, parent, [])
-
-    for CP in componentsof(blueprint)
+    for CP in componentsof(node.blueprint)
         isabstracttype(CP) &&
             throw(InternalAddError("No blueprint expands into an abstract component."))
-
-        is_excluded(add, CP) && throw(ExcludedBrought(CP, node))
-
-        # Check for duplication.
-        implied = !isnothing(parent)
-        !implied && has_component(system, CP) && throw(BroughtAlreadyInValue(CP, node))
-
-        # Check for consistency with other possible blueprints bringing the same component.
         if haskey(brought, CP)
             others = brought[CP]
             for other in others
-                blueprint == other.blueprint ||
+                node.blueprint == other.blueprint ||
                     throw(InconsistentForSameComponent(CP, node, other))
             end
             push!(others, node)
@@ -123,149 +103,10 @@ function Node(blueprint::Blueprint, parent::Option{Node}, system::System, add::A
             brought[CP] = [node]
         end
     end
-
-    # Recursively construct children.
-    BP = typeof(blueprint)
-    comperr(m) = throw(ComponentError(m))
-    report(v) = ": $(repr(v)) ::$(typeof(v))."
-    implied = CS.implied(blueprint)
-    applicable(iterate, implied) ||
-        comperr("Not an iterable list of component types$(report(implied))")
-    for CP in implied
-        CP isa Component && (CP = typeof(CP)) # (accepting component instances)
-        CP isa CompType || comperr("Not a component type$(report(CP))")
-        eV = system_value_type(system)
-        aV = system_value_type(CP)
-        eV === aV || comperr("Blueprint $(bd(BP)) for values of `$eV` is \
-                             implying component $(cd(CP)) for values of `$aV`.")
-        implies_blueprint_for(blueprint, CP) || comperr(
-            "Blueprint $(bd(BP)) is supposed to imply $(cd(CP)) \
-             but the corresponding method is not defined: $CS.$implied_blueprint_for.",
-        )
-        # Skip it if already brought or already present in the target system.
-        has_component(system, CP) && continue
-        is_brought(add, CP) && continue
-        bp = implied_blueprint_for(blueprint, CP)
-        bp isa Blueprint ||
-            comperr("Implicit constructor to implying $(cd(CP)) from $(bd(BP)) \
-                     did not yield a blueprint but$(report(bp))")
-        comps = componentsof(bp)
-        any(comp -> comp <: CP, comps) || comperr("Blueprint $(bd(typeof(blueprint))) \
-                                                  is supposed to imply a blueprint \
-                                                  for $(cd(CP)), \
-                                                  but it implied a blueprint for \
-                                                  [$(join(map(cd, collect(comps)), ","))] \
-                                                  instead.")
-        child = Node(bp, node, system, add)
-        push!(node.children, child)
-    end
-
-    node
-end
-
-#-------------------------------------------------------------------------------------------
-# Recursively check during second pass, post-order,
-# assuming the whole tree is set up (hooks aside).
-function check!(add::AddState, node::Node)
-
-    (; target, checked, hooks) = add
-
-    # Recursively check children first.
-    for child in node.children
-        check!(add, child)
-    end
-
-    # Check requirements.
-    blueprint = node.blueprint
-    reqs = []
-    for CP in componentsof(blueprint)
-        for (R, reason) in requires(CP)
-            push!(reqs, (R, reason, CP))
-        end
-    end
-    for (R, reason) in checked_expands_from(blueprint)
-        push!(reqs, (R, reason, nothing))
-    end
-    for (R, reason, requirer) in reqs
-        # Check against the current system value.
-        has_component(target, R) && continue
-        # Check against other components about to be provided.
-        if !is_brought(add, R)
-            # No blueprint brings the missing component.
-            # Pick it from the hooks if to fill up the gap if any.
-            hooked = false
-            for H in keys(hooks)
-                if H <: R
-                    # Append the hook to the forest,
-                    # re-doing the first pass over it at least.
-                    hook = pop!(hooks, H)
-                    root = Node(hook, nothing, false, target, add)
-                    push!(add.forest, root)
-                    hooked = true
-                    break
-                end
-            end
-            hooked || throw(MissingRequiredComponent(R, requirer, node, reason))
-        end
-    end
-
-    # Guard against conflicts.
-    for CP in componentsof(blueprint)
-        for (C_as, Other, reason) in all_conflicts(CP)
-            if has_component(target, Other)
-                (Other, OtherAbstract) =
-                    isabstracttype(Other) ? (first(abstract(target)[Other]), Other) :
-                    (Other, nothing)
-                throw(
-                    ConflictWithSystemComponent(
-                        CP,
-                        C_as === CP ? nothing : C_as,
-                        node,
-                        Other,
-                        OtherAbstract,
-                        reason,
-                    ),
-                )
-            end
-            for Chk in keys(checked)
-                if Chk <: Other
-                    n, _ = checked[Chk]
-                    throw(
-                        ConflictWithBroughtComponent(
-                            CP,
-                            C_as === CP ? nothing : C_as,
-                            node,
-                            Chk,
-                            Chk === Other ? nothing : Other,
-                            n,
-                            reason,
-                        ),
-                    )
-                end
-            end
-        end
-
-        # Run exposed hook for further checking.
-        data = try
-            early_check(blueprint)
-        catch e
-            if e isa InputError
-                rethrow(HookCheckFailure(node, e, false))
-            else
-                throw(UnexpectedHookFailure(node, false))
-            end
-        end
-
-        # Record as a fully checked node, along with the list of nodes
-        # to expand prior to itself.
-        checked[CP] =
-            (node, OrderedSet(R for (R, _, _) in reqs if !has_component(target, R)), data)
-    end
-
 end
 
 # ==========================================================================================
-# Entry point into adding components from a forest of blueprints.
+# Entry point: add components from a set of blueprints.
 function add!(
     system::System{V},
     blueprints::Union{Blueprint{V},BlueprintSum{V}}...;
@@ -302,20 +143,25 @@ function add!(
         end
     end
 
-    (; forest, brought, checked) = add
     #---------------------------------------------------------------------------------------
     # Read-only preliminary checking.
 
-    # Preorder visit: construct the trees.
+    # Collect all roots first.
     for bp in blueprints
-        root = Node(bp, nothing, system, add)
-        push!(forest, root)
+        root = Node(bp, nothing, [])
+        add_to_broughts!(add, root)
+        push!(add.forest, root)
+    end
+
+    # Preorder visit: construct implied blueprints if necessary.
+    for node in add.forest
+        populate!(add, node)
     end
 
     # Construct caller state,
     # useful for them to decide their defaults
     # depending on the blueprints already brought.
-    is_brought_(CP) = is_brought(add, component_type(CP))
+    is_brought_(CP) = is_brought(add, CP)
     caller_state = defaults_status(is_brought_)
     # Based on this state,
     # ask the caller to construct their additional default blueprints.
@@ -325,12 +171,14 @@ function add!(
         is_excluded(add, D) && continue
         is_brought_(D) && continue
         def = build_default(caller_state, if_unbrought)
-        root = Node(def, nothing, false, system, add)
-        push!(forest, root)
+        root = Node(def, nothing, [])
+        add_to_broughts!(add, root)
+        push!(add.forest, root)
+        populate!(add, root)
     end
 
     # Post-order visit, check requirements, using hooks if needed.
-    for node in forest
+    for node in add.forest
         check!(add, node)
     end
 
@@ -339,7 +187,7 @@ function add!(
 
     try
 
-        # Construct a copy all possible triggers,
+        # Construct a copy of all possible triggers,
         # pruned from components already in-place.
         # Triggers execute whenever a newly added component
         # makes one of them empty.
@@ -364,27 +212,27 @@ function add!(
 
         # Order the checked blueprints so their requirements are met prior to expansion.
         expand = OrderedDict{CompType{V},Any}()
-        while !isempty(checked)
+        while !isempty(add.checked)
             # Search for the first component
             # whose bringer blueprint has all requirements met.
-            (CP, (_, reqs, data)) = first(checked)
-            while true
-                for R in reqs
-                    haskey(expand, R) && continue
-                    CP = R
-                    _, reqs, data = checked[R]
-                    break
+            for (CP, (n, reqs, data)) in add.checked
+                isempty(reqs) || continue
+                expand[CP] = data # Collect.
+                # Consume its list entry along with it as a dependency for the others.
+                pop!(add.checked, CP)
+                for (_, reqs, _) in values(add.checked)
+                    filter!(reqs) do R
+                        !any(C <: R for C in componentsof(n.blueprint))
+                    end
                 end
                 break
             end
-            # Expand it before the others.
-            pop!(checked, CP)
-            expand[CP] = data
         end
 
         # Expand them all in correct order.
+        just_added = Set()
         for (CP, data) in expand
-            node = first(brought[CP])
+            node = first(add.brought[CP])
             blueprint = node.blueprint
 
             # Last check hook against current system value.
@@ -413,7 +261,6 @@ function add!(
             end
 
             # Record.
-            just_added = Set()
             for CP in componentsof(blueprint)
                 crt, abs = concrete(system), abstract(system)
                 push!(crt, CP)
@@ -423,7 +270,7 @@ function add!(
                     sup === Component{V} && break
                     sub = haskey(abs, sup) ? abs[sup] : (abs[sup] = Set{CompType{V}}())
                     push!(sub, CP)
-                    push!(just_added, CP)
+                    push!(just_added, sup)
                 end
             end
 
@@ -496,6 +343,157 @@ function add!(
 
 end
 export add!
+
+# ==========================================================================================
+# Recursively create during first pass, pre-order.
+function populate!(add::AddState, node::Node)
+    focal = node.blueprint
+
+    # Check for exclusion/duplication/inconsistencies.
+    root = isnothing(node.parent)
+    root || add_to_broughts!(add, node) # (roots have already been collected)
+    for CP in componentsof(focal)
+        is_excluded(add, CP) && throw(ExcludedBrought(CP, node))
+        root && has_component(add.target, CP) && throw(BroughtAlreadyInValue(CP, node))
+    end
+
+    # Recursively construct children.
+    BP = typeof(focal)
+    comperr(m) = throw(ComponentError(m))
+    report(v) = ": $(repr(v)) ::$(typeof(v))."
+    implied = CS.implied(focal)
+    applicable(iterate, implied) ||
+        comperr("Not an iterable list of component types$(report(implied))")
+    for CP in implied
+        CP isa Component && (CP = typeof(CP)) # (accepting component instances)
+        CP isa CompType || comperr("Not a component type$(report(CP))")
+        eV = system_value_type(add.target)
+        aV = system_value_type(CP)
+        eV === aV || comperr("Blueprint $(bd(BP)) for values of `$eV` is \
+                             implying component $(cd(CP)) for values of `$aV`.")
+        implies_blueprint_for(focal, CP) || comperr(
+            "Blueprint $(bd(BP)) is supposed to imply $(cd(CP)) \
+             but the corresponding method is not defined: $CS.$implied_blueprint_for.",
+        )
+        # Skip if already present in the target system: no need to imply it.
+        has_component(add.target, CP) && continue
+        # Skip if explicitly brought as a root.
+        any(
+            Already <: CP && any(n -> isnothing(n.parent), a)
+            for (Already, a) in add.brought
+        ) && continue
+        bp = implied_blueprint_for(focal, CP)
+        bp isa Blueprint ||
+            comperr("Implicit constructor to implying $(cd(CP)) from $(bd(BP)) \
+                     did not yield a blueprint but$(report(bp))")
+        comps = componentsof(bp)
+        any(comp -> comp <: CP, comps) || comperr("Blueprint $(bd(typeof(focal))) \
+                                                  is supposed to imply a blueprint \
+                                                  for $(cd(CP)), \
+                                                  but it implied a blueprint for \
+                                                  [$(join(map(cd, collect(comps)), ","))] \
+                                                  instead.")
+        child = Node(bp, node, [])
+        push!(node.children, child)
+        populate!(add, child)
+    end
+
+    node
+end
+
+# ==========================================================================================
+# Recursively check during second pass, post-order,
+# assuming the whole tree is set up (hooks aside).
+function check!(add::AddState, node::Node)
+
+    (; target, checked, hooks) = add
+
+    # Recursively check children first.
+    for child in node.children
+        check!(add, child)
+    end
+
+    # Check requirements.
+    blueprint = node.blueprint
+    reqs = []
+    for CP in componentsof(blueprint)
+        for (R, reason) in requires(CP)
+            push!(reqs, (R, reason, CP))
+        end
+    end
+    for (R, reason) in checked_expands_from(blueprint)
+        push!(reqs, (R, reason, nothing))
+    end
+    for (R, reason, requirer) in reqs
+        # Check against the current system value.
+        has_component(target, R) && continue
+        # Check against other components about to be provided.
+        if !is_brought(add, R)
+            # No blueprint brings the missing component.
+            # Pick it from the hooks to fill up the gap if any.
+            hooked = false
+            for H in keys(hooks)
+                if H <: R
+                    # Append the hook to the forest,
+                    # re-doing the first pass over it at least.
+                    hook = pop!(hooks, H)
+                    root = Node(hook, nothing, [])
+                    add_to_broughts!(add, root)
+                    push!(add.forest, root)
+                    populate!(add, root)
+                    hooked = true
+                    break
+                end
+            end
+            hooked || throw(MissingRequiredComponent(R, requirer, node, reason))
+        end
+    end
+
+    # Guard against conflicts.
+    for CP in componentsof(blueprint)
+        for (C_as, Other, reason) in all_conflicts(CP)
+            if has_component(target, Other)
+                (Other, OtherAbstract) =
+                    isabstracttype(Other) ? (first(abstract(target)[Other]), Other) :
+                    (Other, nothing)
+                throw(
+                    ConflictWithSystemComponent(CP,
+                        C_as === CP ? nothing : C_as,
+                        node, Other, OtherAbstract, reason),
+                )
+            end
+            for Chk in keys(checked)
+                if Chk <: Other
+                    n, _ = checked[Chk]
+                    throw(
+                        ConflictWithBroughtComponent(CP,
+                            C_as === CP ? nothing : C_as,
+                            node, Chk,
+                            Chk === Other ? nothing : Other,
+                            n, reason),
+                    )
+                end
+            end
+        end
+
+        # Run exposed hook for further checking.
+        data = try
+            early_check(blueprint)
+        catch e
+            if e isa InputError
+                rethrow(HookCheckFailure(node, e, false))
+            else
+                throw(UnexpectedHookFailure(node, false))
+            end
+        end
+
+        # Record as a fully checked node, along with the list of nodes
+        # to expand prior to itself and possible partially lowered data.
+        checked[CP] =
+            (node, OrderedSet(R for (R, _, _) in reqs if !has_component(target, R)), data)
+    end
+
+end
 
 # ==========================================================================================
 # Dedicated exceptions.
@@ -702,7 +700,7 @@ function Base.showerror(io::IO, e::ConflictWithBroughtComponent)
     other_as = isnothing(OtherAbstract) ? "" : " (as a $(cd(OtherAbstract)))"
     header = "Blueprint would expand into $(cd(Comp)), \
               which$comp_as would conflict with $(cd(Other))$other_as \
-              already brought by the same blueprint"
+              also brought during this operation"
     if isnothing(reason)
         body = "."
     else

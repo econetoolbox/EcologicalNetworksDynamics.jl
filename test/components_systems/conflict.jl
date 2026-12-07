@@ -289,9 +289,43 @@ module Abstracts
         @test comps(S(D.b(), J.b())) == [D, J] #
         @test comps(S(J.b(), D.b())) == [J, D] #
         # (with an explicit reason)
-        addfails.@sysconflict(S(D.b(), H.b()), _H, nothing, [H_b], _D, A, "H dislikes A.")
+        addfails.@bpconflict(S(D.b(), H.b()),
+            _H, nothing, [H_b], _D, A, [D_b], "H dislikes A.")
+        addfails.@sysconflict(S(D.b()) + H.b(), _H, nothing, [H_b], _D, A, "H dislikes A.")
         # (without explicit reason)
-        addfails.@sysconflict(S(H.b(), D.b()), _D, A, [D_b], _H, nothing, nothing)
+        addfails.@bpconflict(S(H.b(), D.b()), _D, A, [D_b], _H, nothing, [H_b], nothing)
+        addfails.@sysconflict(S(H.b()) + D.b(), _D, A, [D_b], _H, nothing, nothing)
+
+        @test_err(S(D.b(), H.b()),
+            """
+            Blueprint would expand into <H>, \
+            which would conflict with <D> (as a <A>) also brought during this operation:
+              H dislikes A.
+            Already brought: $D_b
+            ---
+            in $H_b\
+            """)
+        @test_err(S(H.b(), D.b()),
+            """
+            Blueprint would expand into <D>, \
+            which (as a <A>) would conflict with <H> also brought during this operation.
+            Already brought: $H_b
+            ---
+            in $D_b\
+            """)
+        @test_err(S(D.b()) + H.b(),
+            """
+            Blueprint would expand into <H>, \
+            which conflicts with <D> (as a <A>) already in the system:
+              H dislikes A.
+            in $H_b\
+            """)
+        @test_err(S(H.b()) + D.b(),
+            """
+            Blueprint would expand into <D>, \
+            which (as a <A>) conflicts with <H> already in the system.
+            in $D_b\
+            """)
 
         # Conflict between two abstract component types.
         define_conflicts(C => [B => "C dislikes B."], B)
@@ -300,9 +334,9 @@ module Abstracts
         @test comps(S(J.b(), E.b())) == [J, E] #
         @test comps(S(J.b(), F.b())) == [J, F] #
         # (with an explicit reason)
-        addfails.@sysconflict(S(D.b(), E.b()), _E, C, [E_b], _D, B, "C dislikes B.")
+        addfails.@bpconflict(S(D.b(), E.b()), _E, C, [E_b], _D, B, [D_b], "C dislikes B.")
         # (without explicit reason)
-        addfails.@sysconflict(S(E.b(), D.b()), _D, B, [D_b], _E, C, nothing,)
+        addfails.@bpconflict(S(E.b(), D.b()), _D, B, [D_b], _E, C, [E_b], nothing,)
 
         # Forbid vertical conflicts.
         @conflfails(
@@ -338,7 +372,7 @@ module Abstracts
         @test_err(S(crh),
             """
             Blueprint would expand into <D>, which (as a <B>) \
-            would conflict with <E> (as a <C>) already brought by the same blueprint.
+            would conflict with <E> (as a <C>) also brought during this operation.
             Already brought: $E_b
              implied by: $Crh_b
             ---

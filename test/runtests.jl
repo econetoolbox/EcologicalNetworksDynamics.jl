@@ -24,7 +24,7 @@ sep("Internal model representation.")
 #  include("./storage/runtests.jl")
 
 sep("Components/Systems framework.")
-#  include("./components_systems/runtests.jl")
+include("./components_systems/runtests.jl")
 
 sep("Test interface utils.")
 #  include("./aliasing_dicts.jl")

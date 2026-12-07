@@ -47,9 +47,9 @@
   with all preys becoming extinct does not "become a producer".
   You can also use it to explicitly model predators with a growth rate:
   ```
-  m = Model(Foodweb([:a => [:b]]), TrophicType(:producer)) # HERE: fix.
+  m = Model(TrophicType(:producer), Foodweb([:a => [:b]]))
   m.species.trophic_type == [:producer, :producer]
-  m.trophic.matrix == [1 0; 0 0]
+  m.trophic.matrix == [0 1; 0 0]
   ```
 
 # Breaking

@@ -36,13 +36,7 @@ struct System{V}
 
     # Or with a starting list of components,
     # assuming the value can be constructed with no arguments.
-    function System{V}(blueprints::Blueprint{V}...) where {V}
-        system = System{V}()
-        for bp in blueprints
-            add!(system, bp)
-        end
-        system
-    end
+    System{V}(blueprints::Blueprint{V}...) where {V} = add!(System{V}(), blueprints...)
 
     # Specialize the empty case to avoid infinite recursion.
     System{V}() where {V} = new{V}(V(), OrderedSet(), Dict())
