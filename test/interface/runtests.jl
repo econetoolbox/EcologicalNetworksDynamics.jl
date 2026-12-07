@@ -48,6 +48,7 @@ module Nutrients
     include("data_components/nutrients/turnover.jl")
     include("data_components/nutrients/supply.jl")
     include("data_components/nutrients/concentration.jl")
+    include("data_components/nutrients/half_saturation.jl")
 end
 
 end
