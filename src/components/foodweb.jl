@@ -42,7 +42,7 @@ function IT.implied(::S, ::EN._TrophicType, bp::Foodweb.Adjacency)
                 :producer
             end
         end
-        for sp in IT._all_refs(A)
+        for sp in IT.all_refs(A)
     ])
     EN.TrophicType.Map(map)
 end

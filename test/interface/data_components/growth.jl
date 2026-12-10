@@ -13,7 +13,8 @@ const s, S = SL.NodeField(:producers, :growth)
     @bpfails(Growth(-1),
         Growth.Flat, :construct, (s, -1.0, :uwhole, "Value cannot be negative."))
 
-    base = Model(Species("abcd"), Foodweb([:a => [:b, :c], :b => :c]))
+    Model(Species("abcd"), Foodweb([])) # HERE: that should work and all would be producers, right?
+    base = Model(Species("abcd"), Foodweb([:a => [:b, :c], :b => :c])) # HERE: fix.
     m = base + Growth([5, 8])
     @test m.r == m.producers.growth == [5, 8] # Convenience alias.
     @test spextract(m.r) isa SparseVector{Float64}

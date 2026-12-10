@@ -140,6 +140,12 @@ end
 # ==========================================================================================
 # Specialisation for this typical component type.
 
+"""
+If available, obtain a component with typical blueprints available, as defined here,
+to be listed as implied blueprints. Otherwise return nothing.
+"""
+implied_blueprints(s::SL.Class) = SL.component(s)
+
 #-------------------------------------------------------------------------------------------
 # Construct.
 

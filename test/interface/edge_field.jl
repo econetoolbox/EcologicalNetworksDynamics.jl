@@ -110,9 +110,10 @@ const Tr = CS.@PropertySpace(trophic, ST.Network)
     @test has_component(m, Efficiency)
     @test_disp(m,
         """
-        Model (alias for $Model) with 3 components:
+        Model (alias for $Model) with 4 components:
           - Species: 4 (:a, :b, :c, :d)
-          - Foodweb: 4 links, 1 producer, 3 consumers, 3 preys, 1 top.
+          - TrophicType: [:consumer, :consumer, :producer, :consumer]
+          - Foodweb: 4 links, 1 bottom, 3 predating, 3 preyed, 1 top.
           - Efficiency: 0.2 to 0.8 (4 values).\
         """)
 
@@ -425,9 +426,10 @@ const Tr = CS.@PropertySpace(trophic, ST.Network)
     @test has_component(m, Efficiency)
     @test_disp(m, # Special flat-display.
         """
-        Model (alias for $(IT.Model)) with 3 components:
+        Model (alias for $(IT.Model)) with 4 components:
           - Species: 4 (:a, :b, :c, :d)
-          - Foodweb: 4 links, 1 producer, 3 consumers, 3 preys, 1 top.
+          - TrophicType: [:consumer, :consumer, :producer, :consumer]
+          - Foodweb: 4 links, 1 bottom, 3 predating, 3 preyed, 1 top.
           - Efficiency: 0.8 (4 values).\
         """)
 

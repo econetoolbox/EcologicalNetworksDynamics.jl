@@ -2,10 +2,11 @@ module TrophicTypeTest
 
 using EcologicalNetworksDynamics
 
-using EcologicalNetworksDynamics.Tests: SL, @bpfails
+using EcologicalNetworksDynamics.Tests: SL, VW, @bpfails, @immutfails
 using Test
 
 const s, S = SL.NodeField(:species, :trophic_type)
+const View = VW.NodeFieldView{s,Symbol}
 
 @testset "TrophicType." begin
 
@@ -29,6 +30,9 @@ const s, S = SL.NodeField(:species, :trophic_type)
         1 1
     ]
     @test m.producers.matrix == m.inter_producer.matrix # Alias.
+
+    # Topology is further defined on this field, so it is readonly.
+    @immutfails(m.species.trophic_type[1] = :consumer, View)
 
 end
 

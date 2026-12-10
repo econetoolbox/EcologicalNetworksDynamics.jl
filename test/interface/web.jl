@@ -90,7 +90,7 @@ const View = Views.EdgeMaskView{s}
     #---------------------------------------------------------------------------------------
     # Late check.
 
-    m = Model(Species(3))
+    m = Model(Species(3), TrophicType(:producer))
     addfails.@check(m + Foodweb(zeros(Bool, 2, 2)), [],
         (Foodweb.Matrix, :late,
             (s, spzeros(Bool, 2, 2), :mwhole,
@@ -117,9 +117,10 @@ const View = Views.EdgeMaskView{s}
     @test has_component(m, Species)
     @test_disp(m,
         """
-        Model (alias for $Model) with 2 components:
+        Model (alias for $Model) with 3 components:
           - Species: 3 (:s1, :s2, :s3)
-          - Foodweb: 3 links, 1 producer, 2 consumers, 2 preys, 1 top.\
+          - TrophicType: [:consumer, :consumer, :producer]
+          - Foodweb: 3 links, 1 bottom, 2 predating, 2 preyed, 1 top.\
         """)
 
     # ======================================================================================
@@ -186,15 +187,16 @@ const View = Views.EdgeMaskView{s}
     #---------------------------------------------------------------------------------------
     # Late check.
 
-    addfails.@check(Model(Species("axy"), Foodweb(A)), [],
+    addfails.@check(Model(Species("axy"), TrophicType(:producer), Foodweb(A)), [],
         (Foodweb.Adjacency, :late,
             (s, :b, (:u, [1, :right, 1]), "Not a target label among :species.")))
-    addfails.@check(Model(Species("xyz"), Foodweb(Ai)), [],
+    addfails.@check(Model(Species("xyz"), TrophicType(:producer), Foodweb(Ai)), [],
         (Foodweb.Adjacency, :late,
             (s, 6, (:u, [1, :left]), "Not a valid source :species index among 3 nodes."),
         ))
 
-    @test_err(Model(Species("axy"), Foodweb(A)), # First time with path-within-list.
+    # First time with path-within-list.
+    @test_err(Model(Species("axy"), TrophicType(:producer), Foodweb(A)),
         """
         Blueprint cannot expand against current system value:
         While verifying blueprint against model:

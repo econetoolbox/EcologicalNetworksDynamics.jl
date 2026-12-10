@@ -43,9 +43,9 @@ snake_case_plural(s::S) = name_variants(s)[3]
 CamelCaseSingular(s::S) = name_variants(s)[4]
 CamelCasePlural(s::S) = name_variants(s)[5]
 
-"Obtain the component providing the class."
+"Obtain the component providing the class (strictly)."
 component(s::S) = throw("Component unspeficied for $s.")
-componentname(s::S) = CamelCasePlural(s) # To be overriden.
+componentname(s::S) = CamelCasePlural(s)
 
 # Display.
 function Base.show(io::IO, s::S)
@@ -110,9 +110,9 @@ CamelCase(s::S) = name_variants(s)[2]
 "Property name, if different from the web name."
 propnames(s::S) = (snake_case(s), CamelCase(s))
 
-"Obtain the component providing the web."
+"Obtain the component providing the web (strictly)."
 component(s::S) = throw("Component unspecified for $s.")
-componentname(s::S) = CamelCase(s) # To be overriden.
+componentname(s::S) = CamelCase(s)
 
 "Lower if no or no single component exactly provides this web."
 has_component(::S) = true
@@ -150,7 +150,7 @@ name_variants(s::S) = throw("Name variants unspecified for $s.")
 shortname(s::S) = name_variants(s)[1]
 snake_case_singular(s::S) = name_variants(s)[2]
 CamelCaseSingular(s::S) = name_variants(s)[3]
-componentname(s::S) = CamelCaseSingular(s) # To be overriden.
+componentname(s::S) = CamelCaseSingular(s)
 
 # Display.
 function Base.show(io::IO, s::S)
@@ -235,7 +235,7 @@ snake_case_plural(s::S) = name_variants(s)[2]
 CamelCaseSingular(s::S) = name_variants(s)[3]
 CamelCasePlural(s::S) = name_variants(s)[4]
 short_field_name(s::S) = name_variants(s)[5]
-componentname(s::S) = CamelCaseSingular(s) # To be overriden.
+componentname(s::S) = CamelCaseSingular(s)
 
 # ==========================================================================================
 # Abstract over topology-related data.

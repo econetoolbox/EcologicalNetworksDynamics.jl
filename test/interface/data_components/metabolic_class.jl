@@ -30,9 +30,10 @@ const s, S = SL.NodeField(:species, :metabolic_class)
     m = base + bp # Only then does symbols expansion happen.
     @test_disp(m,
         """
-        Model (alias for $Model) with 3 components:
+        Model (alias for $Model) with 4 components:
           - Species: 3 (:a, :b, :c)
-          - Foodweb: 2 links, 1 producer, 2 consumers, 2 preys, 1 top.
+          - TrophicType: [:consumer, :consumer, :producer]
+          - Foodweb: 2 links, 1 bottom, 2 predating, 2 preyed, 1 top.
           - MetabolicClass: [:invertebrate, :ectotherm, :producer]\
         """)
     @test m.species.metabolic_class == [:invertebrate, :ectotherm, :producer]

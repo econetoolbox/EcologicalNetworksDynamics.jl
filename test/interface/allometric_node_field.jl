@@ -66,9 +66,9 @@ const s, S = SL.NodeField(:producers, :growth)
     # Early check.
 
     fw = Foodweb([:a => (:b, :c)])
-    M = BodyMass(; Z = 1)
+    bm = BodyMass(; Z = 1)
     mc = MetabolicClass(:all_invertebrates)
-    base = Model(fw, M, mc)
+    base = Model(fw, bm, mc)
 
     for (invalid, mess) in [
         ((;),
@@ -102,10 +102,9 @@ const s, S = SL.NodeField(:producers, :growth)
     @test m.r == [1, 1]
 
     # Required components.
-    addfails.@missing(Model() + bp, Foodweb, Growth, [Growth.Allometric], nothing)
-    addfails.@missing(Model(fw) + bp, BodyMass, nothing, [Growth.Allometric], nothing)
-    addfails.@missing(Model(fw, M) + bp,
-        MetabolicClass, nothing, [Growth.Allometric], nothing)
+    tt = TrophicType(base.species.trophic_type)
+    addfails.@missing(Model(tt) + bp, BodyMass, nothing, [Growth.Allometric], nothing)
+    addfails.@missing(Model(fw, bm) + bp, MetabolicClass, nothing, [Growth.Allometric], nothing)
 
 end
 
@@ -188,8 +187,8 @@ end
     @test m.r ≈ [g, g]
 
     # Required components.
-    addfails.@missing(Model() + bp, Foodweb, Growth, [Growth.Temperature], nothing)
-    addfails.@missing(Model(fw) + bp, BodyMass, nothing, [Growth.Temperature], nothing)
+    tt = TrophicType(m.species.trophic_type)
+    addfails.@missing(Model(tt) + bp, BodyMass, nothing, [Growth.Temperature], nothing)
     addfails.@missing(Model(fw, bm) + bp,
         MetabolicClass, nothing, [Growth.Temperature], nothing)
     addfails.@missing(Model(fw, bm, mc) + bp,

@@ -28,7 +28,7 @@ eprintln(args...; kwargs...) = println(stderr, args...; kwargs...)
 function join_elided(vec, args...; max = 5, repr = true, coleach = nothing, kwargs...)
     vec = if length(vec) > max
         a, b = vec[1:(max-1)], vec[end:end]
-        a, b = dot_display.((a, b), repr, coleach)
+        a, b = dot_display.((a, b), (repr,), (coleach,))
         vcat(a, "...", b)
     else
         dot_display(vec, repr, coleach)

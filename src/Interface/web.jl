@@ -392,12 +392,15 @@ function CS.display_blueprint_field_long(
     adj::BinAdjacency,
     ::ReflexiveWebAdjacencyBlueprint,
 )
-    println(io, "$black{$reset")
-    bc = "$black,$reset"
-    srcs = I.map(adj) do (src, sub)
-        subs = join_elided(sub, "$bc "; repr = false)
-        "    $src $black-> {$reset $subs $black}$reset"
+    print(io, "$black{$reset")
+    if !isempty(adj)
+        bc = "$black,$reset"
+        srcs = I.map(adj) do (src, sub)
+            subs = join_elided(sub, "$bc "; repr = false)
+            "\n    $src $black-> {$reset $subs $black}$reset"
+        end
+        print(io, join_elided(srcs, "$bc"; repr = false))
+        print(io, "$bc\n  ")
     end
-    print(io, join_elided(srcs, "$bc\n"; repr = false))
-    print(io, "$bc\n  $black}$reset")
+    print(io, "$black}$reset")
 end

@@ -23,8 +23,8 @@ abstract type NodeFieldFlatBlueprint <: NodeFieldBlueprint end
 function define_node_field_component(
     mod::Module,
     s::SL.NodeField;
-    blueprints = (), # Extra blueprints for the component.
-    requires = (), # Extra requirements for the component.
+    blueprints = [], # Extra blueprints for the component.
+    requires = [], # Extra requirements for the component.
 )
 
     #---------------------------------------------------------------------------------------
@@ -46,7 +46,9 @@ function define_node_field_component(
             quote
                 module $Blueprints
                 import EcologicalNetworksDynamics.Interface: IT, SL, @bp_construct
-                const s, T, Class = $s, $T, $Class
+                const s, T, Class, cl = $s, $T, $Class, $cl
+                const implied = filter!(!isnothing, [IT.implied_blueprints(cl)])
+                const depends = [Class]
                 end
             end
         ).args |> last,
@@ -63,7 +65,7 @@ function define_node_field_component(
             end
             export Raw
             IT.register_blueprint(Raw, "raw values"; s,
-                implied = [Class], # Infer number of class nodes from vector size.
+                implied, # Infer number of class nodes from vector size.
             )
         end,
     )
@@ -79,7 +81,7 @@ function define_node_field_component(
             end
             export Map
             IT.register_blueprint(Map, $"[$class => $field] map"; s,
-                implied = [Class], # Infer class nodes from map keys.
+                implied, # Infer class nodes from map keys.
             )
         end,
     )
@@ -95,7 +97,7 @@ function define_node_field_component(
                     @bp_construct Flat
                 end
                 export Flat
-                IT.register_blueprint(Flat, "uniform value"; s, depends = [Class])
+                IT.register_blueprint(Flat, "uniform value"; s, depends)
             end,
         )
     end

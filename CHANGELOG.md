@@ -52,6 +52,9 @@
   m.trophic.matrix == [0 1; 0 0]
   ```
 
+- TODO: construct blueprints from model
+  *e.g.* `BodyMass(m), BodyMass.Raw(m), BodyMass.Map(m)` etc.
+
 # Breaking
 
 - Subclasses of nodes are now classes of their own right,
