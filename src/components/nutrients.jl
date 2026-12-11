@@ -1,7 +1,5 @@
 module Nutrients
 
-using EcologicalNetworksDynamics.Interface: IT
-
 # The compartment defining nutrients nodes, akin to `Species`.
 # This defines a new (complete) web linking producers to nutrients.
 include("nutrients/nodes.jl") # "Nodes" because "Nutrients" is already the module name.

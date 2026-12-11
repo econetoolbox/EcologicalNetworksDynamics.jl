@@ -40,7 +40,8 @@ function define_web_field_component(
             quote
                 module $Blueprints
                 import EcologicalNetworksDynamics.Interface: IT, SL, @bp_construct
-                const w, s, T, sparse, Mat, implied = $w, $s, $T, $sparse, $Mat, $implied
+                const w, s, T, sparse, Mat, implied =
+                    $w, $s, $T, $sparse, $Mat, $implied
                 end
             end
         ).args |> last,
@@ -114,9 +115,9 @@ function define_web_field_component(
     if SL.has_component(w)
         requires = [SL.component(w), requires...]
     end
-    cp = mod.eval(
+    cp = IT.eval(
         quote
-            IT.define_component(
+            define_component(
                 $(Meta.quot(Singular)),
                 $mod;
                 requires = $requires,

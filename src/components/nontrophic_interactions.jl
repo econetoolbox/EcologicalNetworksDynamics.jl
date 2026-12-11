@@ -1,4 +1,7 @@
 module NontrophicInteractions
+
+# HERE: read carefully then refactor to simplify using the new framework.
+
 # For each of them,
 # one 'Topology' component is defined to specify the associated links between species.
 #
@@ -14,7 +17,7 @@ module NontrophicInteractions
 # In the future, I expect that more associated data
 # can flesh the above, and maybe that they will differ depending on the layer.
 #
-# Eventually, one 'Layer' components, considered as bringing 'code'
+# Eventually, one 'Layer' component, considered as bringing 'code'
 # glues all the above together into one functional unit,
 # and constructs the underlying internal 'Layer'.
 
@@ -36,7 +39,7 @@ end
 # and replication is desired here because competition layers
 # are expected to diverge in the future.
 # Still, the following pieces are common today:
-include("./nontrophic_components_utils.jl")
+include("./nontrophic_interactions/utils.jl")
 
 # Some non-trophic layer parameters allow default values,
 # the others need to be explicitly specified.
@@ -70,10 +73,10 @@ abstract type Layer <: Component end
 
 # The following layers code is heavily duplicated,
 # but keep it as-is since they may diverge in the future.
-include("./competition.jl")
-include("./facilitation.jl")
-include("./interference.jl")
-include("./refuge.jl")
+include("./nontrophic_interactions/competition.jl")
+include("./nontrophic_interactions/facilitation.jl")
+include("./nontrophic_interactions/interference.jl")
+include("./nontrophic_interactions/refuge.jl")
 
 export Competition
 export Facilitation

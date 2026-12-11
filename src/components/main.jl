@@ -64,6 +64,15 @@ include("./attack_rate.jl")
 include("./nutrients.jl")
 export Nutrients
 
+#  include("./nontrophic_interactions.jl")
+#  using .NontrophicInteractions
+#  const Nti = NontrophicInteractions
+#  export NontrophicInteractions, Nti
+#  export Competition
+#  export Facilitation
+#  export Interference
+#  export Refuge
+
 # XXX: On hold beyond this line, reintroduce as needed after internals refactoring.
 # ==========================================================================================
 # Helpers.
@@ -78,15 +87,6 @@ export Nutrients
 #  # Easier once the Internals become more consistent?
 
 #  # Namespace nutrients data.
-
-#  include("./nontrophic_layers/main.jl")
-#  using .NontrophicInteractions
-#  const Nti = NontrophicInteractions
-#  export NontrophicInteractions, Nti
-#  export Competition
-#  export Facilitation
-#  export Interference
-#  export Refuge
 
 #  # The above components mostly setup *data* within the model.
 #  # In the next they mostly specify the *code* needed to simulate it.
