@@ -365,7 +365,7 @@ module Abstracts
         CS.implied(::Crh_b) = (C,)
         CS.implied_blueprint_for(::Crh_b, ::Type{C}) = E.b()
         define_blueprint(Crh_b)
-        CS.componentsof(::Crh_b) = (_D,)
+        CS.componentsof(::Crh_b) = [_D]
 
         crh = Crh_b()
         addfails.@bpconflict(S(crh), _D, B, [Crh_b], _E, C, [E.b, Crh_b], nothing)

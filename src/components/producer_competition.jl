@@ -23,7 +23,7 @@ mutable struct Diagonal <: Blueprint
     off::Float64 # Off-diagonal values.
     @bp_construct Diagonal
 end
-IT.register_blueprint(Diagonal, "diagonal/off-diagonal values"; s, depends = [EN.Foodweb])
+IT.register_blueprint(Diagonal, "diagonal/off-diagonal values"; s)
 
 function IT.construct(::Type{Diagonal}, a...; kw...)
     @kwargs_helpers kw

@@ -35,8 +35,8 @@ const Name = _Name(
 singleton_instance(::Type{_Name}) = Name
 
 # Base blueprints.
-componentsof(::Blueprint1) = (_Name,)
-componentsof(::Blueprint2) = (_Name,)
+componentsof(::Blueprint1) = [_Name]
+componentsof(::Blueprint2) = [_Name]
 # ...
 
 requires(::Type{_Name}) = ...
@@ -164,7 +164,7 @@ function define_component(
     # Connect to blueprint types.
     for (_, BP) in base_blueprints
         eval(quote
-            CS.componentsof(::$BP) = ($CompType,)
+            CS.componentsof(::$BP) = [$CompType]
         end)
     end
 

@@ -71,7 +71,14 @@ const s, S = SL.EdgeField(:inter_producer, :competition)
     ]
 
     addfails.@missing(Model(bp),
-        Foodweb, ProducerCompetition, [ProducerCompetition.Diagonal], nothing)
+        TrophicType, ProducerCompetition, [ProducerCompetition.Diagonal], nothing)
+
+    # Only the trophic type is actually needed.
+    m = Model(bp, TrophicType([:producer, :consumer, :producer, :consumer]))
+    @test m.producers.competition == [
+        7 8
+        8 7
+    ]
 
 end
 

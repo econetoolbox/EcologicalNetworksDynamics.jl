@@ -25,27 +25,15 @@ SL.is_sparse(::S) = true
 const Foodweb, _Foodweb = IT.define_reflexive_web_component(EN, s;
     implied = [EN.TrophicType])
 
-# Species with no preys are typically inferred to be producers.
+# Species with no preys are inferred to be producers..
 function IT.implied(::S, ::EN._TrophicType, bp::Foodweb.Matrix)
     (; A) = bp
     n_preys = I.map(sum, eachrow(A))
     EN.TrophicType.Raw([n > 0 ? :consumer : :producer for n in n_preys])
 end
-
-function IT.implied(::S, ::EN._TrophicType, bp::Foodweb.Adjacency)
-    (; A) = bp
-    map = IT.Map([
-        sp => begin
-            if haskey(A, sp) && !isempty(A[sp])
-                :consumer
-            else
-                :producer
-            end
-        end
-        for sp in IT.all_refs(A)
-    ])
-    EN.TrophicType.Map(map)
-end
+# .. but this implies special-casing *isolated* species with a special expansion procedure..
+IT.implied(::S, ::EN._TrophicType, bp::Foodweb.Adjacency) =
+    EN.TrophicTypeDef.FromTrophicLinks(bp.A) # .. privately defined there.
 
 # Community consistency aliases.
 @alias foodweb trophic
