@@ -12,19 +12,20 @@ Base.show(io::IO, ::MIME"text/plain", p::CS.PropertySpace) =
 function CS.bpdisplay(io::IO, BP::Type{<:Blueprint}; color = false)
     (cc, bc, res) = color ? (CS.component_color, CS.blueprint_color, reset) : ("", "", "")
     CP = SL.component(selector(BP)) # TODO: will fail on selectors without components.
-    CP = CS.compdisplay(CP)
+    CP = CS.compdisplay(CP; color)
     BP = BP.name.name
     print(io, "$cc$CP$res.$bc$BP$res")
 end
 
 # Strip paths to identifiers up to package root.
-function CS.compdisplay(io::IO, CP::Type{<:Component}; color = false)
+function CS.compdisplay(io::IO, cr::CS.CompRef{Network}; color = false)
     s, e = color ? (CS.component_color, reset) : ("", "")
+    CP = cr isa Type ? cr : typeof(cr)
     mod = CP.name.module
-    CP = CS.compname(CP)
-    path = ["$s$CP$e"]
+    cn = CS.compname(cr)
+    path = ["$s$cn$e"]
     while mod !== EN
-        push!(path, String(nameof(mod)))
+        push!(path, "$green$(nameof(mod))$reset")
         parent = parentmodule(mod)
         mod = parent
     end

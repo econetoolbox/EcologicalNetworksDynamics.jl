@@ -45,7 +45,6 @@ CamelCasePlural(s::S) = name_variants(s)[5]
 
 "Obtain the component providing the class (strictly)."
 component(s::S) = throw("Component unspeficied for $s.")
-componentname(s::S) = CamelCasePlural(s)
 
 # Display.
 function Base.show(io::IO, s::S)
@@ -112,7 +111,6 @@ propnames(s::S) = (snake_case(s), CamelCase(s))
 
 "Obtain the component providing the web (strictly)."
 component(s::S) = throw("Component unspecified for $s.")
-componentname(s::S) = CamelCase(s)
 
 "Lower if no or no single component exactly provides this web."
 has_component(::S) = true
@@ -143,14 +141,13 @@ fieldname(s::S) = s |> content |> first
 Obtain name variants for field data, in order:
 
   - shortname
-  - snake_case_singular
-  - CamelCaseSingular
+  - snake_case
+  - CamelCase
 """
 name_variants(s::S) = throw("Name variants unspecified for $s.")
 shortname(s::S) = name_variants(s)[1]
-snake_case_singular(s::S) = name_variants(s)[2]
-CamelCaseSingular(s::S) = name_variants(s)[3]
-componentname(s::S) = CamelCaseSingular(s)
+snake_case(s::S) = name_variants(s)[2]
+CamelCase(s::S) = name_variants(s)[3]
 
 # Display.
 function Base.show(io::IO, s::S)
@@ -235,7 +232,6 @@ snake_case_plural(s::S) = name_variants(s)[2]
 CamelCaseSingular(s::S) = name_variants(s)[3]
 CamelCasePlural(s::S) = name_variants(s)[4]
 short_field_name(s::S) = name_variants(s)[5]
-componentname(s::S) = CamelCaseSingular(s)
 
 # ==========================================================================================
 # Abstract over topology-related data.

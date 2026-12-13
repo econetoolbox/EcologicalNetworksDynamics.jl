@@ -10,7 +10,10 @@ abstract type ClassNames <: ClassBlueprint end
 abstract type ClassNumber <: ClassBlueprint end
 
 "Typical setup for a component bringing a new class to the network."
-function define_class_component(mod::Module, s::SL.Class; blueprints = [])
+function define_class_component(mod::Module, s::SL.Class;
+    componentname = SL.CamelCasePlural(s),
+    blueprints = [],
+)
     S = typeof(s)
     short_prefix, singular, plural, Singular, Plural = SL.name_variants(s)
     h, H, short_prefix = Meta.quot.((plural, Plural, short_prefix)) # Symbol names.
@@ -56,7 +59,7 @@ function define_class_component(mod::Module, s::SL.Class; blueprints = [])
 
     # ======================================================================================
     # The component itself and generic blueprints constructors.
-    CPname = s |> SL.componentname |> Meta.quot
+    CPname = componentname |> Meta.quot
     cp = IT.eval(
         quote
             define_component($CPname, $mod; blueprints = [$bpmod, $blueprints...])

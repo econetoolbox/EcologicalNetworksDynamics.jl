@@ -6,7 +6,6 @@ using EcologicalNetworksDynamics.Interface:
 
 const s, S = SL.Class(:nutrients)
 SL.name_variants(::S) = (:n, :nutrient, :nutrients, :Nutrient, :Nutrients)
-SL.componentname(::S) = :Nodes # Not to clash with wrapping 'Nutrients' module.
 
 "Construct `n` nutrient node per producer in the foodweb."
 mutable struct PerProducer <: Blueprint
@@ -22,7 +21,10 @@ function IT.expand!(md::Model, ::PerProducer, n)
     IT.expand!(md, s, n_nutrients)
 end
 
-const Nodes, _Nodes = IT.define_class_component(Nutrients, s; blueprints = [PerProducer])
+const Nodes, _Nodes = IT.define_class_component(Nutrients, s;
+    componentname = :Nodes, # Not to clash with wrapping 'Nutrients' module.
+    blueprints = [PerProducer],
+)
 
 # In the presence of trophic links, all producers become connected to all nutrient nodes.
 # TODO: factorize most of the following?

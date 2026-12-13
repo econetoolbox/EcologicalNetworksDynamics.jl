@@ -8,7 +8,11 @@ abstract type ReflexiveWebMatrixBlueprint <: WebBlueprint end
 abstract type ReflexiveWebAdjacencyBlueprint <: WebBlueprint end
 
 "Typical setup for a component bringing a new reflexive web to the network."
-function define_reflexive_web_component(mod::Module, s::SL.Web; implied = [])
+function define_reflexive_web_component(mod::Module, s::SL.Web;
+    componentname = SL.CamelCase(s),
+    implied = [],
+    requires = [],
+)
     S = typeof(s)
     prop, Prop = SL.propnames(s)
     src = SL.source(s)
@@ -72,10 +76,13 @@ function define_reflexive_web_component(mod::Module, s::SL.Web; implied = [])
     # ======================================================================================
     # Component and generic constructors.
 
-    CPname = s |> SL.componentname |> Meta.quot
+    CPname = componentname |> Meta.quot
     cp = IT.eval(
         quote
-            define_component($CPname, $mod; requires = ($Class,), blueprints = ($bpmod,))
+            define_component($CPname, $mod;
+                requires = [$Class, $(requires...)],
+                blueprints = [$bpmod,],
+            )
         end,
     )
     CP = typeof(cp)
@@ -83,6 +90,12 @@ function define_reflexive_web_component(mod::Module, s::SL.Web; implied = [])
         $SL.component(::$S) = $cp
         (::$CP)(args...; kwargs...) = IT.construct($s, $cp, args...; kwargs...)
     end)
+
+    # Display.
+    IT.eval(quote
+        CS.shortline(io::IO, model::Model, ::$CP) = web_shortline($s, io, model)
+    end)
+
 
     define_web_properties(mod, s; depends = [CP])
 
@@ -403,4 +416,11 @@ function CS.display_blueprint_field_long(
         print(io, "$bc\n  ")
     end
     print(io, "$black}$reset")
+end
+
+function web_shortline(s::SL.Web, io::IO, md::Model)
+    cc, fc, rs = CS.component_color, CS.field_color, reset
+    Web = SL.CamelCase(s)
+    n, s = ST.web(md, s).topology |> ST.n_edges |> ns
+    print(io, "$(cc)$Web$rs: $fc$n$rs link$s.")
 end

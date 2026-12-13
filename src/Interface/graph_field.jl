@@ -6,7 +6,7 @@ Typical setup for a component bringing a new graph-level scalar data to the netw
 The data is passed as-is to the internals, so it is enforced to be immutable.
 Returns the defined component and its type.
 """
-function define_graph_field(mod::Module, s::SL.GraphField)
+function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.CamelCase(s))
     S = typeof(s)
     shortname, singular, Singular = SL.name_variants(s)
 
@@ -43,7 +43,7 @@ function define_graph_field(mod::Module, s::SL.GraphField)
     # ======================================================================================
     # The component itself.
 
-    CPname = s |> SL.componentname |> Meta.quot
+    CPname = componentname |> Meta.quot
     cp = IT.eval(
         quote # Need to reach toplevel first to access generated values.
             define_component($CPname, $mod; blueprints = ($bpmod,))

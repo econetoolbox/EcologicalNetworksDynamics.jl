@@ -215,10 +215,10 @@ end
 # ==========================================================================================
 
 # Display.
-function CS.shortline(io::IO, md::Model, ::_Foodweb)
+function IT.web_shortline(::S, io::IO, md::Model)
     cc, fc, rs = CS.component_color, CS.field_color, reset
     tp = ST.web(md, s).topology
-    l = md.trophic.n_links
+    l = ST.n_edges(tp)
     b = sum(ST.sinks_mask(tp))
     d = sum(ST.nonsinks_mask(tp))
     y = sum(ST.nonsources_mask(tp))

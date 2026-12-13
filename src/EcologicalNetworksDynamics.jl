@@ -35,8 +35,6 @@ include("./kwargs_helpers.jl")
 include("./AliasingDicts/AliasingDicts.jl")
 const AD = AliasingDicts
 
-include("./multiplex_api.jl")
-
 # Bring this all together into a library for component authors.
 include("./Interface/Interface.jl")
 const IT = Interface
@@ -79,12 +77,13 @@ include("Tests/Tests.jl")
 # ==========================================================================================
 # Default exposed interface (+ components provide their own alongside their definition).
 
-using .MultiplexApi
-export interactions_names, multiplex_parameters_names
-
 using .Interface
 export Blueprint, Component, Model, has_component, Allometry
 export extract, spextract
+
+export Nti, NontrophicInteractions
+export interactions_names, multiplex_parameters_names
+export Competition
 
 # XXX: cleanup "onhold" files that would not have been deleted yet.
 

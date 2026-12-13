@@ -1,9 +1,9 @@
 # Non-trophic interactions layers share many common features
 # factorized over the same "multiplex network" API.
-module MultiplexApi
+module MultiplexInterface
 
 using EcologicalNetworksDynamics: Option, SparseMatrix, AD, argerr
-const Mx = MultiplexApi
+const Mx = MultiplexInterface
 
 AD.define_aliasing_dict(
     Mx,
@@ -42,7 +42,6 @@ local MultiplexParametersDict # (reassure JuliaLS)
 # Cheat-sheets to users:
 interactions_names() = AD.aliases(InteractionDict)
 multiplex_parameters_names() = AD.aliases(MultiplexParametersDict)
-export interactions_names, multiplex_parameters_names
 
 # Nest them both into a flexible kwargs API.
 multiplex_parameters_types = MultiplexParametersDict(;

@@ -17,6 +17,7 @@ abstract type EdgeFieldFlatBlueprint <: EdgeFieldBlueprint end
 function define_web_field_component(
     mod::Module,
     s::SL.EdgeField;
+    componentname = SL.CamelCaseSingular(s),
     blueprints = [], # Extra blueprints for the component.
     requires = [], # Extra requirements for the component.
 )
@@ -115,10 +116,11 @@ function define_web_field_component(
     if SL.has_component(w)
         requires = [SL.component(w), requires...]
     end
+    CPName = componentname |> Meta.quot
     cp = IT.eval(
         quote
             define_component(
-                $(Meta.quot(Singular)),
+                $CPName,
                 $mod;
                 requires = $requires,
                 blueprints = [$bpmod, $(blueprints...)],

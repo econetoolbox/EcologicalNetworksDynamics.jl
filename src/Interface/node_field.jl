@@ -23,6 +23,7 @@ abstract type NodeFieldFlatBlueprint <: NodeFieldBlueprint end
 function define_node_field_component(
     mod::Module,
     s::SL.NodeField;
+    componentname = SL.CamelCaseSingular(s),
     blueprints = [], # Extra blueprints for the component.
     requires = [], # Extra requirements for the component.
 )
@@ -105,12 +106,12 @@ function define_node_field_component(
     # ======================================================================================
     # The component itself and generic blueprints constructors.
 
-    CPname = s |> SL.componentname |> Meta.quot
+    CPname = componentname |> Meta.quot
     cp = IT.eval(
         quote
             define_component($CPname, $mod;
-                requires = ($Class, $(requires...)),
-                blueprints = ($bpmod, $(blueprints...)))
+                requires = [$Class, $(requires...)],
+                blueprints = [$bpmod, $(blueprints...)])
         end,
     )
     CP = typeof(cp)

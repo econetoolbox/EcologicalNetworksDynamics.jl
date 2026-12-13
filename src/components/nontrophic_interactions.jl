@@ -1,45 +1,19 @@
 module NontrophicInteractions
 
-# HERE: read carefully then refactor to simplify using the new framework.
+using EcologicalNetworksDynamics.Interface: EN, SL, IT, Component
+const Nti = NontrophicInteractions
 
-# For each of them,
-# one 'Topology' component is defined to specify the associated links between species.
-#
-# There are typically two blueprints for each topology component:
-#   - Specify the raw links.
-#   - Draw them at random from a desired number of links XOR connectance
-#     and a symmetry requirement.
-#     This is a case of *random expansion*, so (model + nti != model + nti) is possible :\
-#
-# Then, other dependent components specify further data associated with these links:
-#   - 'Intensity' (currently limited to uniform intensity by the Internals).
-#   - 'FunctionalForm' ('code' component).
-# In the future, I expect that more associated data
-# can flesh the above, and maybe that they will differ depending on the layer.
-#
-# Eventually, one 'Layer' component, considered as bringing 'code'
-# glues all the above together into one functional unit,
-# and constructs the underlying internal 'Layer'.
+include("./nontrophic_interactions/multiplex_interface.jl")
+using .MultiplexInterface: MultiplexParametersDict, InteractionDict
+const Mx = MultiplexInterface
 
-using EcologicalNetworksDynamics
-const EN = EcologicalNetworksDynamics
-using .EN.MultiplexApi
-import .EN: Component, @get, @ref, Topologies as G, Internals, argerr, expand, checkfails
-using SparseArrays
-
-# (reassure JuliaLS)
-if (false)
-    using .MultiplexApi: MultiplexParametersDict, InteractionDict, interactions_names
-end
-
-# NTI layers specifications are maybe the most heavily duplicated code
-# within the components specifications.
-# But boilerplate should be alleviated
-# with refactoring of the internals,
-# and replication is desired here because competition layers
-# are expected to diverge in the future.
-# Still, the following pieces are common today:
-include("./nontrophic_interactions/utils.jl")
+"""
+Abstract type for components bringing a non-trophic interface layer.
+Useful to forbid certain components combinations,
+because some functional forms are simply not defined to work with such layers
+and *vice versa*.
+"""
+abstract type Layer <: Component end
 
 # Some non-trophic layer parameters allow default values,
 # the others need to be explicitly specified.
@@ -69,18 +43,42 @@ multiplex_defaults = MultiplexParametersDict(;
     ),
 )
 
-abstract type Layer <: Component end
+# There are much things in common accross all current non-trophic layers,
+# factorized under the following codegen utils and generic functions.
+# But keep in mind that all (future) layers ultimately have their own logic
+# that may depart from the typical behaviour defined there.
+# It is okay that some layers behave differently and use their own code instead.
+include("./nontrophic_interactions/utils.jl")
+#  include("./nontrophic_interactions/utils-old.jl") # XXX: ONHOLD while refactoring.
 
-# The following layers code is heavily duplicated,
-# but keep it as-is since they may diverge in the future.
-include("./nontrophic_interactions/competition.jl")
-include("./nontrophic_interactions/facilitation.jl")
-include("./nontrophic_interactions/interference.jl")
-include("./nontrophic_interactions/refuge.jl")
+# For each of them,
+# one 'Topology' component is defined to specify the associated links between species.
+#
+# There are typically two blueprints for each topology component:
+#   - Specify the raw links.
+#   - Draw them at random from a desired number of links XOR connectance
+#     and a symmetry requirement.
+#     This is a case of *random expansion*, so (model + nti != model + nti) is possible :\
+#
+# Then, other dependent components specify further data associated with these links:
+#   - 'Intensity' (currently limited to uniform intensity by the Internals).
+#   - 'FunctionalForm' ('code' component).
+# In the future, I expect that more associated data
+# can flesh the above, and maybe that they will differ depending on the layer.
+#
+# Eventually, one 'Layer' component, considered as bringing 'code'
+# glues all the above together into one functional unit,
+# and constructs the underlying internal 'Layer'.
+# HERE: read carefully then refactor to simplify using the new framework.
 
-export Competition
-export Facilitation
-export Interference
-export Refuge
+#  # The following layers code is heavily duplicated,
+#  # but keep it as-is since they may diverge in the future.
+#  include("./nontrophic_interactions/competition.jl")
+#  include("./nontrophic_interactions/facilitation.jl")
+#  include("./nontrophic_interactions/interference.jl")
+#  include("./nontrophic_interactions/refuge.jl")
+
+export Nti
+export interactions_names, multiplex_parameters_names
 
 end

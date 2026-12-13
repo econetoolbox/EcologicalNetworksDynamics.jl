@@ -18,10 +18,10 @@ include("./temperature.jl")
 # First example of a nodes class.
 include("./species.jl")
 
-# First example of nodes data.
-include("./trophic_type.jl")
-
-# First example of an edges web.
+# First example of nodes data. ####
+include("./trophic_type.jl")      # (although these two are rather special)
+                                  #
+# First example of an edges web. ##
 include("./foodweb.jl")
 
 # First example of *numeric* nodes data.
@@ -64,14 +64,8 @@ include("./attack_rate.jl")
 include("./nutrients.jl")
 export Nutrients
 
-#  include("./nontrophic_interactions.jl")
-#  using .NontrophicInteractions
-#  const Nti = NontrophicInteractions
-#  export NontrophicInteractions, Nti
-#  export Competition
-#  export Facilitation
-#  export Interference
-#  export Refuge
+include("./nontrophic_interactions.jl")
+using .NontrophicInteractions
 
 # XXX: On hold beyond this line, reintroduce as needed after internals refactoring.
 # ==========================================================================================

@@ -137,7 +137,7 @@ using EcologicalNetworksDynamics:
 using .Display:
     render_input, yellow, green, cyan, black, reset, join_elided, rept, ns, nsa, col, colr
 using EcologicalNetworksDynamics.KwargsHelpers
-using .Storage: Topology
+using .Storage: Network, Topology
 using .ComponentsSystems: bpdisplay, bpcol
 
 using Crayons
