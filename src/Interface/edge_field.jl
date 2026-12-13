@@ -123,7 +123,7 @@ function define_web_field_component(
                 $CPName,
                 $mod;
                 requires = $requires,
-                blueprints = [$bpmod, $(blueprints...)],
+                blueprints = [$bpmod, $blueprints...],
             )
         end,
     )
@@ -666,7 +666,7 @@ end
 
 function edges_shortline(io::IO, md::Model, sl::SL.EdgeField)
     fc, rs = CS.field_color, reset
-    cp = SL.component(s)
+    cp = SL.component(sl)
     fr(x) = "$fc$x$rs"
     n, s = ST.web(md, sl).topology |> ST.n_edges |> ns
     CS.compdisplay(io, cp; color = true)

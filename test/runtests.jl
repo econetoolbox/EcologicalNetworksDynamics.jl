@@ -28,7 +28,6 @@ sep("Components/Systems framework.")
 
 sep("Test interface utils.")
 #  include("./aliasing_dicts.jl")
-#  include("./multiplex_api.jl")
 
 sep("Test exposed interface.")
 include("./interface/runtests.jl")

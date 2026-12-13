@@ -13,6 +13,7 @@ Terminology:
 module AliasingDicts
 
 import EcologicalNetworksDynamics: Option, methlhs, argerr
+import EcologicalNetworksDynamics.Display: col, colr, cyan, green, yellow, reset
 
 using OrderedCollections
 using StringCases

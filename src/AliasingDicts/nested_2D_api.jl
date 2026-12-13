@@ -58,21 +58,23 @@ original(a::RevNestedArg) = (a.i, a.o)
 original(a::OuterContextArg) = a.i
 original(a::InnerContextArg) = a.o
 function expand(a::Nested2DArg)
+    c = col(cyan)
     a = original(a)
     if typeof(a) <: Tuple
         outer, inner = a
-        "'$inner' within a '$outer' argument"
+        "$(c(inner)) within a $(c(outer)) argument"
     else
-        "'$a' argument"
+        "$(c(a)) argument"
     end
 end
 
 # Error on user input ambiguity.
 function ambiguity(nest_name, a::Nested2DArg{O,I}, b::Nested2DArg{O,I}) where {O<:AD,I<:AD}
+    g = col(green)
     o = standardize(a.o, O)
     i = standardize(a.i, I)
     argerr("Ambiguous or redundant specification in aliased 2D input for '$nest_name': \
-            '$o' value for '$i' is specified as $(expand(a)), \
+            $(g(o)) value for $(g(i)) is specified as $(expand(a)), \
             but it has already been specified as $(expand(b)). \
             Consider removing either one.")
 end
@@ -121,20 +123,21 @@ function parse_message(
     ::Type{O},
     ::Type{I},
 ) where {O<:AD,I<:AD}
+    g = col(green)
     if isnothing(o)
         si = standardize(i, I)
         hi = shortname(I)
-        "'$hi::$si'"
+        g("$hi::$si")
     elseif isnothing(i)
         so = standardize(o, O)
         ho = shortname(O)
-        "'$ho::$so'"
+        g("$ho::$so")
     else
         so = standardize(o, O)
         si = standardize(i, I)
         ho = shortname(O)
         hi = shortname(I)
-        "'$hi::$si' within '$ho::$so'"
+        "$(g("$hi::$si")) within $(g("$ho::$so"))"
     end
 end
 
@@ -163,8 +166,10 @@ function ambiguity_guard(arg, nest_name::Symbol, ::Type{O}, ::Type{I}) where {O<
         if length(different) > 1
             # This is a true semantic ambiguity.
             (o1, i1), (o2, i2) = different
+            y, g = col.((yellow, green))
             def2derr(
-                "Ambiguous aliasing for '$nest_name' 2D API: argument '$arg' either means \
+                "Ambiguous aliasing for $(y(nest_name)) 2D API: \
+                 argument $(g(arg)) either means \
                  $(parse_message(o1, i1, O, I)) or $(parse_message(o2, i2, O, I)).",
             )
         end
@@ -182,8 +187,9 @@ function all_guards(nest_name, ::Type{O}, ::Type{I}) where {O<:AD,I<:AD}
             si = standardize(i, I)
             ho = shortname(O)
             hi = shortname(I)
-            def2derr("Ambiguous aliasing for '$nest_name' 2D API: \
-                      argument '$o' either means '$ho::$so' or '$hi::$si'.")
+            y, g = col.(yellow, green)
+            def2derr("Ambiguous aliasing for $(y(nest_name)) 2D API: \
+                      argument $(g(o)) either means $(g("$ho::$so")) or $(g("$hi::$si")).")
         end
     end
 
@@ -251,7 +257,8 @@ function parse_2D_arguments(
                 try
                     T(value)
                 catch
-                    argerr("Could not convert or adapt input at (:$outer, :$inner) \
+                    g = colr(green)
+                    argerr("Could not convert or adapt input at ($(g(outer)), $(g(inner))) \
                             from $(expand(arg)) with value: $(repr(value)).\n\
                             Expected type   : $(T)\n\
                             Received instead: $(typeof(value))")
@@ -278,8 +285,9 @@ function parse_2D_arguments(
                     iterr(e) = begin
                         fname = uppercasefirst(name(OuterDict))
                         nname = name(InnerDict)
-                        argerr("$fname argument '$arg' \
-                                cannot be iterated as ($nname=value,) pairs: $e")
+                        y, g = col.((yellow, green))
+                        argerr("$(y(fname)) argument $(g(arg)) \
+                                cannot be iterated as ($(g(nname))=value,) pairs: $e")
                     end
                     z = try
                         zip(keys(value), values(value))
@@ -305,8 +313,9 @@ function parse_2D_arguments(
             splits = arg_parses(arg, O, I)
             if length(splits) == 0
                 oname, iname = name.((O, I))
-                argerr("Could not recognize '$oname' or '$iname' \
-                        within argument name '$arg'.")
+                c, g = col.((cyan, green))
+                argerr("Could not recognize $(g(oname)) or $(g(iname)) \
+                        within argument name $(c(arg)).")
             end
 
             # There may be several matches,
@@ -334,8 +343,9 @@ function parse_2D_arguments(
 
     else
         oname, iname = name.((O, I))
-        argerr("Cannot specify both implicit '$iname' ($(repr(implicit_inner))) \
-                and implicit '$oname' ($(repr(implicit_outer))).")
+        g = col( green)
+        argerr("Cannot specify both implicit $(g(iname)) ($(repr(implicit_inner))) \
+                and implicit $(g(oname)) ($(repr(implicit_outer))).")
     end
 
     # Check arguments further depending on the nested logic.

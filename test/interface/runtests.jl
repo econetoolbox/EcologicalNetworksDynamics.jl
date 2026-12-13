@@ -52,4 +52,8 @@ module Nutrients
     include("data_components/nutrients/half_saturation.jl")
 end
 
+module Nti
+    include("./data_components/nontrophic_layers/multiplex.jl")
+end
+
 end

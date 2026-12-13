@@ -12,6 +12,7 @@ function define_reflexive_web_component(mod::Module, s::SL.Web;
     componentname = SL.CamelCase(s),
     implied = [],
     requires = [],
+    blueprints = [],
 )
     S = typeof(s)
     prop, Prop = SL.propnames(s)
@@ -80,8 +81,8 @@ function define_reflexive_web_component(mod::Module, s::SL.Web;
     cp = IT.eval(
         quote
             define_component($CPname, $mod;
-                requires = [$Class, $(requires...)],
-                blueprints = [$bpmod],
+                requires = [$Class, $requires...],
+                blueprints = [$bpmod, $blueprints...],
             )
         end,
     )

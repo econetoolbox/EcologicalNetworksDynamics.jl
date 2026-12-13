@@ -1,40 +1,10 @@
 """
-Typical setup for a collection of components and blueprints
-bringing a new non-trophic layer to the network.
+Construct default web selector + associated `potential_`.
+This unfortunately has to be extracted from the next
+because julia needs to reach toplevel between the two.
 """
-function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::Function)
-    # Lazily construct web on first property access.
-    decorator(fn) = function decorated(nw::Network, md::Model)
-        wp = SL.webname(p)
-        if !haskey(nw.webs, wp)
-            n = md.species.count
-            A = spzeros(Bool, (n, n))
-            for (i, j) in potential_links(nw, md)
-                A[i, j] = true
-            end
-            tp = ST.SparseReflexive(A)
-            ST.add_web!(nw, SL.webname(p), SL.sidenames(p), tp)
-        end
-        fn(nw, md)
-    end
-
-    IT.define_web_properties(mod, p;
-        depends = [EN.Foodweb],
-        decorator,
-    )
-
-    # The actual topology component brings effective links to the model.
-    Topology, _Topology = IT.define_reflexive_web_component(mod, s;
-        componentname = :Topology,
-        requires = [EN.Foodweb],
-    )
-
-end
-
-# This unfortunately has to be extracted from the above
-# because julia needs to reach toplevel
-function define_nti_web_selectors(s::SL.Web)
-    S = typeof(s)
+function define_web_selectors(webname::Symbol)
+    s, S = SL.Web(webname)
     w = SL.webname(s)
     p, P = SL.Web(Symbol(:potential_, w))
     eval(
@@ -49,8 +19,114 @@ function define_nti_web_selectors(s::SL.Web)
             $SL.is_symmetric(::$P) = false
         end,
     )
-    p, P
+    (s, S), (p, P)
 end
+
+"""
+Blueprints expanding into a random NTI topology according to the relevant model
+with the given desired number of links `L` or connectance `C`.
+Careful that this random expansion yields possible
+`model + blueprint != same_model + same_blueprint`.
+"""
+abstract type RandomTopology <: Blueprint end
+
+"""
+Typical setup for a collection of components and blueprints
+bringing a new non-trophic layer to the network.
+"""
+function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::Function)
+
+    # Lazily construct potential web on first property access.
+    decorator(fn) = function decorated(nw::Network, md::Model)
+        wp = SL.webname(p)
+        if !haskey(nw.webs, wp)
+            n = md.species.count
+            A = spzeros(Bool, (n, n))
+            for (i, j) in potential_links(nw, md)
+                A[i, j] = true
+            end
+            tp = ST.SparseReflexive(A)
+            ST.add_web!(nw, SL.webname(p), SL.sidenames(p), tp)
+        end
+        fn(nw, md)
+    end
+    IT.define_web_properties(mod, p;
+        depends = [EN.Foodweb],
+        decorator,
+    )
+
+    blueprints = [
+        mod.eval(
+            (
+                quote
+                    module Blueprints
+                    using EcologicalNetworksDynamics.Interface:
+                        IT, SL, Blueprint, Option, @bp_construct
+                    const s, w, Nti = $s, SL.webname($s), $Nti
+                    mutable struct Random <: $RandomTopology
+                        L::Option{Int64}   # Conceptually a..
+                        C::Option{Float64} # .. runtime-checked enum.
+                        symmetry::Bool
+                        Random(; kwargs...) =
+                            new(Nti.parse_random_links_arguments(w, kwargs)...)
+                    end
+                    IT.register_blueprint(Random, "random model"; s)
+                    export Random
+                    end
+                end
+            ).args |> last,
+        ),
+    ]
+
+    # The actual topology component brings effective links to the model.
+    Topology, _Topology = IT.define_reflexive_web_component(mod, s;
+        componentname = :Topology,
+        requires = [EN.Foodweb],
+        blueprints,
+    )
+
+end
+
+# ==========================================================================================
+# Construct.
+
+# All-in-one.
+function parse_random_links_arguments(int, kwargs)
+    args = Mx.parse_multiplex_parameter_for_interaction(int, kwargs;
+        check = check_parsed_random_links_arguments)
+    args = MultiplexParametersDict{Any}(args)
+    (
+        pop!(args, :L, nothing),
+        pop!(args, :C, nothing),
+        pop!(args, :s, multiplex_defaults[:s][int]),
+    )
+end
+
+# Extract L/C/symmetry from kwargs, guarding against inconsistencies.
+function check_parsed_random_links_arguments(args, int, _)
+    isnothing(int) && throw("BUG: should only be called in explicit interaction context.")
+    args = args[int]
+    given(p) = haskey(args, p)
+    if given(:L) && given(:C)
+        (Larg, L) = args[:L]
+        (Carg, C) = args[:C]
+        argerr("Cannot specify both connectance and number of links \
+                for drawing random $int links. \
+                Received both $(Mx.expand(Larg)) ($L) and $(Mx.expand(Carg)) ($C).")
+    end
+    if !(given(:L) || given(:C))
+        argerr("Neither connectance (C) or number of links (L) \
+                has been specified form drawing random $int links.")
+    end
+end
+
+#-------------------------------------------------------------------------------------------
+# Early check.
+
+function early_check(BP::Type{<:RandomTopology})
+    # HERE:
+end
+
 
 # ==========================================================================================
 ## XXX: move to 'competition.jl' once ready.
@@ -58,21 +134,19 @@ end
 module Competition
 
 using EcologicalNetworksDynamics.Interface: EN, SL, Network, Model
-using EcologicalNetworksDynamics.NontrophicInteractions: Nti
+using ..NontrophicInteractions: Nti
 
-const s, S = SL.Web(:competition)
+const (s, S), (p, P) = Nti.define_web_selectors(:competition)
 SL.sidenames(::S) = (:species, :species)
 SL.name_variants(::S) = (:competition, :Competition)
 
 "Competition links can only occur between two sessile species (producers)."
 function potential_links(::Network, md::Model)
+    # Credits to @Ismaël Lajaaiti.
     prods = values(md.producers.parent_index)
     ((i, j) for i in prods, j in prods if i != j) # i <-competes-> j
 end
 
-# These two calls could be merged in principle,
-# but julia needs to reach toplevel between selectors definitions and web definitions.
-const p, P = Nti.define_nti_web_selectors(s) # (obtain 'potential' selectors)
 Nti.define_typical_nti(Competition, s, p, potential_links)
 
 const default = (;

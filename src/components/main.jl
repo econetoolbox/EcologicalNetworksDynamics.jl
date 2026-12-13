@@ -20,49 +20,51 @@ include("./species.jl")
 
 # First example of nodes data. ####
 include("./trophic_type.jl")      # (although these two are rather special)
-                                  #
+#
 # First example of an edges web. ##
 include("./foodweb.jl")
 
-# First example of *numeric* nodes data.
-include("./body_mass.jl")
+if false # DEBUG (alleviate compile time)
+    # First example of *numeric* nodes data.
+    include("./body_mass.jl")
 
-# First example of nodes data, that require checking against model values.
-include("./metabolic_class.jl")
+    # First example of nodes data, that require checking against model values.
+    include("./metabolic_class.jl")
 
-# Nodes data only relevant to a sub-class.
-# Possibly constructed from allometric blueprints.
-include("./growth.jl")
+    # Nodes data only relevant to a sub-class.
+    # Possibly constructed from allometric blueprints.
+    include("./growth.jl")
 
-# First example of edges data.
-include("./efficiency.jl")
+    # First example of edges data.
+    include("./efficiency.jl")
 
-# ==========================================================================================
-# Grow the components library, not illustrating anymore.
+    # ==========================================================================================
+    # Grow the components library, not illustrating anymore.
 
-# Graph-level data.
-include("./hill_exponent.jl")
+    # Graph-level data.
+    include("./hill_exponent.jl")
 
-# Node-level data.
-include("./mortality.jl")
-include("./metabolism.jl")
+    # Node-level data.
+    include("./mortality.jl")
+    include("./metabolism.jl")
 
-# Subnode-level data.
-include("./carrying_capacity.jl")
-include("./maximum_consumption.jl")
-include("./half_saturation_density.jl")
-include("./intraspecific_interference.jl")
-include("./consumption_rate.jl")
+    # Subnode-level data.
+    include("./carrying_capacity.jl")
+    include("./maximum_consumption.jl")
+    include("./half_saturation_density.jl")
+    include("./intraspecific_interference.jl")
+    include("./consumption_rate.jl")
 
-# Edge-level data.
-include("./producer_competition.jl")
-include("./consumer_preference.jl")
-include("./handling_time.jl") # First example allometry on *edges* field.
-include("./attack_rate.jl")
+    # Edge-level data.
+    include("./producer_competition.jl")
+    include("./consumer_preference.jl")
+    include("./handling_time.jl") # First example allometry on *edges* field.
+    include("./attack_rate.jl")
 
-# Introduce nutrients: a second class of nodes, and corresponding fields.
-include("./nutrients.jl")
-export Nutrients
+    # Introduce nutrients: a second class of nodes, and corresponding fields.
+    include("./nutrients.jl")
+    export Nutrients
+end
 
 include("./nontrophic_interactions.jl")
 using .NontrophicInteractions

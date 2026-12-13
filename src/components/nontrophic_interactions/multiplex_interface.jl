@@ -3,6 +3,7 @@
 module MultiplexInterface
 
 using EcologicalNetworksDynamics: Option, SparseMatrix, AD, argerr
+using EcologicalNetworksDynamics.Display: col, yellow, green, cyan
 const Mx = MultiplexInterface
 
 AD.define_aliasing_dict(
@@ -110,16 +111,18 @@ function check_multiplex_arguments(all_parms, implicit_interaction, implicit_par
                     "$P ($p)"
                 end for (arg, _) in A_specs
             )
-            argerr("Ambiguous specifications for $int matrix adjacency: \
-                    both $x and $y have been specified. \
+            w, g = col.((yellow, green))
+            argerr("Ambiguous specifications for $(w(int)) matrix adjacency: \
+                    both $(g(x)) and $(g(y)) have been specified. \
                     Consider removing one.")
         end
 
         # Don't specify both symmetry and an explicit matrix.
         if given(int, :sym) && given(int, :A)
             s, A = (expand(all_parms[int][p][1]) for p in (:sym, :A))
+            y = col(yellow)
             argerr("Symmetry has been specified \
-                    for $int matrix adjacency ($s) \
+                    for $(y(int)) matrix adjacency ($s) \
                     but the matrix has also been explicitly given ($A). \
                     Consider removing symmetry specification.")
         end
@@ -135,14 +138,15 @@ function check_multiplex_arguments(all_parms, implicit_interaction, implicit_par
                     "$p"
                 end for p in (:connectance, :n_links)
             )
+            y, g = col.((yellow, green))
             argerr("Symmetry has been specified \
-                    for $int matrix adjacency ($s) \
+                    for $(y(int)) matrix adjacency ($s) \
                     but it is unspecified \
                     how the matrix is supposed to be generated. \
                     Consider specifying connectance \
-                    (eg. with '$(c)') \
+                    (eg. with $(g(c))) \
                     or the number of desired links \
-                    (eg. with '$(n)').")
+                    (eg. with $(g(n))).")
         end
 
     end

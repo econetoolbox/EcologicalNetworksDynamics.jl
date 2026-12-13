@@ -110,8 +110,8 @@ function define_node_field_component(
     cp = IT.eval(
         quote
             define_component($CPname, $mod;
-                requires = [$Class, $(requires...)],
-                blueprints = [$bpmod, $(blueprints...)])
+                requires = [$Class, $requires...],
+                blueprints = [$bpmod, $blueprints...])
         end,
     )
     CP = typeof(cp)

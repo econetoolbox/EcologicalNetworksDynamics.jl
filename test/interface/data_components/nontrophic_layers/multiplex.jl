@@ -1,6 +1,6 @@
-module MultiplexApi
+module MultiplexInterface
 
-using EcologicalNetworksDynamics.MultiplexApi: Mx
+using EcologicalNetworksDynamics.NontrophicInteractions: Mx
 
 using EcologicalNetworksDynamics.Tests: @argfails
 using Test
@@ -19,31 +19,31 @@ with_int(i; kwargs...) = Mx.parse_multiplex_parameter_for_interaction(i, kwargs)
     @argfails(
         nocontext(trophic = (sym = true,)),
         "No need to specify symmetry parameter for the trophic layer \
-         ('sym' within a 'trophic' argument) \
+         (sym within a trophic argument) \
          since the adjacency matrix is already specified in the foodweb.",
     )
     @argfails(
         nocontext(sym = (trophic = true,)),
         "No need to specify symmetry parameter for the trophic layer \
-         ('trophic' within a 'sym' argument) \
+         (trophic within a sym argument) \
          since the adjacency matrix is already specified in the foodweb.",
     )
     @argfails(
         nocontext(sym_t = true),
         "No need to specify symmetry parameter for the trophic layer \
-         ('sym_t' argument) \
+         (sym_t argument) \
          since the adjacency matrix is already specified in the foodweb.",
     )
     @argfails(
         with_int(:trophic; sym = true),
         "No need to specify symmetry parameter for the trophic layer \
-         ('sym' argument) \
+         (sym argument) \
          since the adjacency matrix is already specified in the foodweb.",
     )
     @argfails(
         with_parm(:sym; trophic = true),
         "No need to specify symmetry parameter for the trophic layer \
-         ('trophic' argument) \
+         (trophic argument) \
          since the adjacency matrix is already specified in the foodweb.",
     )
 
@@ -51,32 +51,32 @@ with_int(i; kwargs...) = Mx.parse_multiplex_parameter_for_interaction(i, kwargs)
     @argfails(
         with_int(:refuge; L = 5, C = 8),
         "Ambiguous specifications for refuge matrix adjacency: \
-         both connectance ('C' argument) \
-         and number_of_links ('L' argument) \
+         both connectance (C argument) \
+         and number_of_links (L argument) \
          have been specified. Consider removing one.",
     )
     @argfails(
         nocontext(; A_refuge = [0 0;], L = (r = 5,)),
         "Ambiguous specifications for refuge matrix adjacency: \
-         both topology ('A_refuge' argument) \
-         and number_of_links ('r' within a 'L' argument) \
+         both topology (A_refuge argument) \
+         and number_of_links (r within a L argument) \
          have been specified. Consider removing one.",
     )
 
     @argfails(
         nocontext(; sym = (refuge = true,), A_r = [0 0;]),
         "Symmetry has been specified for refuge matrix adjacency \
-         ('refuge' within a 'sym' argument) \
+         (refuge within a sym argument) \
          but the matrix has also been explicitly given \
-         ('A_r' argument). \
+         (A_r argument). \
          Consider removing symmetry specification.",
     )
     @argfails(
         with_int(:r; sym = true, A = [0 0;]),
         "Symmetry has been specified for refuge matrix adjacency \
-         ('sym' argument) \
+         (sym argument) \
          but the matrix has also been explicitly given \
-         ('A' argument). \
+         (A argument). \
          Consider removing symmetry specification.",
     )
 
@@ -84,22 +84,22 @@ with_int(i; kwargs...) = Mx.parse_multiplex_parameter_for_interaction(i, kwargs)
     @argfails(
         nocontext(; sym = (refuge = true,)),
         "Symmetry has been specified for refuge matrix adjacency \
-         ('refuge' within a 'sym' argument) \
+         (refuge within a sym argument) \
          but it is unspecified how the matrix is supposed to be generated. \
          Consider specifying connectance \
-         (eg. with 'C_refuge') \
+         (eg. with C_refuge) \
          or the number of desired links \
-         (eg. with 'L_refuge').",
+         (eg. with L_refuge).",
     )
     @argfails(
         with_int(:r; sym = true),
         "Symmetry has been specified for refuge matrix adjacency \
-         ('sym' argument) \
+         (sym argument) \
          but it is unspecified how the matrix is supposed to be generated. \
          Consider specifying connectance \
-         (eg. with 'connectance') \
+         (eg. with connectance) \
          or the number of desired links \
-         (eg. with 'n_links').",
+         (eg. with n_links).",
     )
 
 end
