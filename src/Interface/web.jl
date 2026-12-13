@@ -81,7 +81,7 @@ function define_reflexive_web_component(mod::Module, s::SL.Web;
         quote
             define_component($CPname, $mod;
                 requires = [$Class, $(requires...)],
-                blueprints = [$bpmod,],
+                blueprints = [$bpmod],
             )
         end,
     )
@@ -104,7 +104,10 @@ end
 
 # ==========================================================================================
 
-function define_web_properties(mod::Module, s::SL.Web; depends = [])
+function define_web_properties(mod::Module, s::SL.Web;
+    depends = [],
+    decorator = nothing, # Provide (fn -> fn) to wrap generated methods within.
+)
     w = SL.webname(s)
     web, Web = SL.name_variants(s)
     prop, Prop = SL.propnames(s)
@@ -113,8 +116,11 @@ function define_web_properties(mod::Module, s::SL.Web; depends = [])
     IT.define_propspace(:($prop.iter))
     IT.define_propspace(:($prop.iter.index))
     IT.define_propspace(:($prop.iter.label))
-    defmeth(fn, props) =
-        IT.define_method(fn; depends, read_as = map(p -> paste_paths(prop, p), props))
+    defmeth(fn, props) = IT.define_method(
+        isnothing(decorator) ? fn : decorator(fn);
+        depends,
+        read_as = map(p -> paste_paths(prop, p), props),
+    )
 
     Methods = Symbol(Web, :Methods)
     mod.eval(
@@ -419,8 +425,9 @@ function CS.display_blueprint_field_long(
 end
 
 function web_shortline(s::SL.Web, io::IO, md::Model)
-    cc, fc, rs = CS.component_color, CS.field_color, reset
-    Web = SL.CamelCase(s)
+    fc, rs = CS.field_color, reset
+    cp = SL.component(s)
     n, s = ST.web(md, s).topology |> ST.n_edges |> ns
-    print(io, "$(cc)$Web$rs: $fc$n$rs link$s.")
+    CS.compdisplay(io, cp; color = true)
+    print(io, ": $fc$n$rs link$s.")
 end

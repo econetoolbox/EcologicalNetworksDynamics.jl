@@ -79,6 +79,7 @@ include("Tests/Tests.jl")
 
 using .Interface
 export Blueprint, Component, Model, has_component, Allometry
+export properties
 export extract, spextract
 
 export Nti, NontrophicInteractions

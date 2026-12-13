@@ -74,23 +74,23 @@ function trigger(nw::ST.Network, md::Model)
 end
 CS.add_trigger!([Foodweb], trigger)
 
-depends = (Foodweb,)
-const t, _T = SL.Class(:tops)
-const r, _R = SL.Class(:preys)
-SL.name_variants(::_T) = (:_, :top, :tops, :Top, :Tops)
-SL.name_variants(::_R) = (:_, :prey, :preys, :Preys, :Preys)
-SL.component(::Union{_T,_R}) = Foodweb
+depends = [Foodweb]
+const t, T = SL.Class(:tops)
+const r, R = SL.Class(:preys)
+SL.name_variants(::T) = (:_, :top, :tops, :Top, :Tops)
+SL.name_variants(::R) = (:_, :prey, :preys, :Preys, :Preys)
+SL.component(::Union{T,R}) = Foodweb
 IT.define_class_properties(EN, t; depends)
 IT.define_class_properties(EN, r; depends)
 
-const h, _H = SL.Web(:herbivory)
-const c, _C = SL.Web(:carnivory)
-SL.name_variants(::_H) = (:herbivory, :Herbivory)
-SL.name_variants(::_C) = (:carnivory, :Carnivory)
-SL.component(::Union{_H,_C}) = Foodweb
-SL.sidenames(::Union{_H,_C}) = (:species, :species)
-SL.is_sparse(::Union{_H,_C}) = true
-SL.is_symmetric(::Union{_H,_C}) = false
+const h, H = SL.Web(:herbivory)
+const c, C = SL.Web(:carnivory)
+SL.name_variants(::H) = (:herbivory, :Herbivory)
+SL.name_variants(::C) = (:carnivory, :Carnivory)
+SL.component(::Union{H,C}) = Foodweb
+SL.sidenames(::Union{H,C}) = (:species, :species)
+SL.is_sparse(::Union{H,C}) = true
+SL.is_symmetric(::Union{H,C}) = false
 IT.define_web_properties(EN, h; depends)
 IT.define_web_properties(EN, c; depends)
 

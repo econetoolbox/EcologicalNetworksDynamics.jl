@@ -46,7 +46,7 @@ function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.Ca
     CPname = componentname |> Meta.quot
     cp = IT.eval(
         quote # Need to reach toplevel first to access generated values.
-            define_component($CPname, $mod; blueprints = ($bpmod,))
+            define_component($CPname, $mod; blueprints = [$bpmod])
         end,
     )
     CP = typeof(cp)
@@ -112,11 +112,11 @@ end
 # Display.
 
 function graph_scalar_shortline(s::SL.GraphField, io, md::Model)
-    cc = CS.component_color
     fc = CS.field_color
-    Field = SL.CamelCaseSingular(s)
     entry = ST.entry(md, s)
+    cp = SL.component(s)
+    CS.compdisplay(io, cp)
     read(entry) do value
-        print(io, "$cc$Field$reset: $fc$(repr(value))$reset")
+        print(io, ": $fc$(repr(value))$reset")
     end
 end

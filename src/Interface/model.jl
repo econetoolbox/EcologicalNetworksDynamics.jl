@@ -38,6 +38,7 @@ non_underscore(p::CS.PropertySpace) =
 properties(p::CS.PropertySpace) = collect(I.map(first, non_underscore(p)))
 Base.propertynames(m::Model) = properties(m)
 Base.propertynames(p::CS.PropertySpace{name,P,Network}) where {name,P} = properties(p)
+export properties
 
 # Property spaces default to Network.
 function define_propspace(path)

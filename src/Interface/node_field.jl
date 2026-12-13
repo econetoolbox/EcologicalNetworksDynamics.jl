@@ -528,10 +528,10 @@ end
 # Display.
 
 function nodes_shortline(io::IO, md::Model, s::SL.NodeField)
-    cc, fc, rs = CS.component_color, CS.field_color, reset
-    Field = SL.CamelCaseSingular(s)
+    cp = SL.component(s)
+    CS.compdisplay(io, cp; color = true)
     ST.read(ST.entry(md, s)) do data
-        dat = join_elided(data, ", "; coleach = fc)
-        print(io, "$cc$Field$rs: [$(dat)]")
+        dat = join_elided(data, ", "; coleach = CS.field_color)
+        print(io, ": [$(dat)]")
     end
 end

@@ -1,6 +1,7 @@
 module NontrophicInteractions
 
-using EcologicalNetworksDynamics.Interface: EN, SL, IT, Component
+using EcologicalNetworksDynamics.Interface: EN, ST, SL, IT, Component, Network, Model
+using SparseArrays
 const Nti = NontrophicInteractions
 
 include("./nontrophic_interactions/multiplex_interface.jl")

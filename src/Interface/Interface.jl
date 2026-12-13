@@ -166,6 +166,8 @@ include("./lists.jl")
 # View types.
 include("./Views/Views.jl")
 const VW = Views
+using .Views
+export extract, spextract
 
 # With all this set up, components can now be authored.
 # But most of them look very much alike,
@@ -212,8 +214,5 @@ aliasing_symbol(dict, input) =
         e isa AD.AliasError || rethrow(e)
         checkerr(input, sprint(showerror, e), rethrow)
     end
-
-using .Views
-export extract, spextract
 
 end

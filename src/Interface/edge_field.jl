@@ -665,13 +665,14 @@ end
 # Display.
 
 function edges_shortline(io::IO, md::Model, sl::SL.EdgeField)
-    cc, fc, rs = CS.component_color, CS.field_color, reset
+    fc, rs = CS.field_color, reset
+    cp = SL.component(s)
     fr(x) = "$fc$x$rs"
-    Field = SL.CamelCaseSingular(sl)
     n, s = ST.web(md, sl).topology |> ST.n_edges |> ns
+    CS.compdisplay(io, cp; color = true)
     ST.read(ST.entry(md, sl)) do data
         min, max = extrema(data)
         vals = min == max ? fr(min) : "$(fr(min)) to $(fr(max))"
-        print(io, "$cc$Field$rs: $vals ($(fr(n)) value$s).")
+        print(io, ": $vals ($(fr(n)) value$s).")
     end
 end

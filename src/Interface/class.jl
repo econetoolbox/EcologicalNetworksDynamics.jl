@@ -210,11 +210,12 @@ obtain(vw::VW.NodeMaskView, (r,)::Tuple{Int}) = r in ST.class(vw).restriction
 # Display.
 
 function class_shortline(s::SL.Class, io::IO, md::Model)
-    cc, fc, rs = CS.component_color, CS.field_color, reset
+    fc, rs = CS.field_color, reset
+    cp = SL.component(s)
     class = SL.snake_case_plural(s)
-    Class = SL.CamelCaseSingular(s)
     names = getproperty(md, class)._names
     n = length(names)
     names = join_elided(names, ", "; coleach = green)
-    print(io, "$cc$Class$rs: $fc$n$rs ($names)")
+    CS.compdisplay(io, cp; color = true)
+    print(io, ": $fc$n$rs ($names)")
 end
