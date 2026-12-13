@@ -27,7 +27,7 @@ include("./errors.jl")
 const T = Tests
 
 using EcologicalNetworksDynamics:
-    EN, ST, CS, I, SparseMatrix, SparseVector, errwith, withcontext
+    EN, ST, CS, I, SparseMatrix, SparseVector, errwith, withcontext, Option
 using EcologicalNetworksDynamics.Display:
     rept, render_input, yellow, black, cyan, reset, italics
 using EcologicalNetworksDynamics.Interface: IT, SL, VW, AD
@@ -64,7 +64,8 @@ const mess = FieldsCompare.message
 @genfailsmacro labelfails EN.Storage.LabelError (; index = nothing)
 
 # API utils errors.
-@genfailsmacro aliasfails EN.AliasingDicts.AliasError (; mess)
+@genfailsmacro aliasfails AD.AliasError (; mess)
+@genfailsmacro u2dfails AD.Use2DErr (; mess)
 
 #-------------------------------------------------------------------------------------------
 # Framework errors.
@@ -148,6 +149,14 @@ end
 #-------------------------------------------------------------------------------------------
 # Special-case uncomfortable comparisons.
 
+
+"Test report 'value', which may possibly be the special `NoValue` marker, aliased :noval."
+compare_values(exp, act) = FieldsCompare.default(exp, act)
+function compare_values(exp::Symbol, act::Type{<:IT.NoValue})
+    exp == :noval && return
+    @invoke compare_values(exp::Any, act::Any)
+end
+
 """
 Test report ref values,
 using `:u` and `:m` to refer to either `UserRef` or `ModelRef`,
@@ -193,7 +202,7 @@ test_selector(exp, ::SL.Selector) =
 test_selector(exp::Tuple{Vararg{Symbol}}, act::SL.Selector) =
     FieldsCompare.value(exp, SL.content(act))
 
-const ref = compare_refs
+const value, ref = compare_values, compare_refs
 
 FieldsCompare.default(exp::NamedTuple, act::IT.Allometry) =
     FieldsCompare.default(IT.Allometry(; exp...), act)
@@ -201,10 +210,10 @@ FieldsCompare.default(exp::NamedTuple, act::IT.Allometry) =
 #-------------------------------------------------------------------------------------------
 # Exposed library errors.
 
-@genfailsmacro convfails IT.ConvertError (; mess, ref)
+@genfailsmacro convfails IT.ConvertError (; value, ref, mess)
 @genfailsmacro listfails IT.ListError (;
     mess, tag = nothing, path = FieldsCompare.value)
-@genfailsmacro checkfails IT.CheckError (; mess, ref)
+@genfailsmacro checkfails IT.CheckError (; value, ref, mess)
 
 const src = T.errfield(IT.CheckError)
 @genfailsmacro bpfails IT.BlueprintError (; src)
@@ -217,7 +226,7 @@ const src = T.errfield(IT.CheckError)
 # Systematic redirection of `src` field testing for these type.
 # (useful to have addfails.@check invocations correctly forward flow)
 T.test_errsource(err, E::Type{IT.CheckError}, fields, checks = (;)) =
-    @invoke T.test_errsource(err, E::Type, fields, (; mess, ref, checks...))
+    @invoke T.test_errsource(err, E::Type, fields, (; value, ref, mess, checks...))
 T.test_errsource(err, E::Type{IT.BlueprintError}, fields, checks = (;)) =
     @invoke T.test_errsource(err, E::Type, fields,
         (; src = T.errfield(IT.CheckError), checks...))
@@ -245,6 +254,7 @@ macro methfails end
 macro mutfails end
 macro propfails end
 macro stofails end
+macro u2dfails end
 macro viewfails end
 
 end

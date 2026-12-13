@@ -53,6 +53,7 @@ module Nutrients
 end
 
 module Nti
+    include("./data_components/nontrophic_layers.jl")
     include("./data_components/nontrophic_layers/multiplex.jl")
 end
 

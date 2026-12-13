@@ -62,9 +62,9 @@ function expand(a::Nested2DArg)
     a = original(a)
     if typeof(a) <: Tuple
         outer, inner = a
-        "$(c(inner)) within a $(c(outer)) argument"
+        "$(c(inner)) within $(c(outer))"
     else
-        "$(c(a)) argument"
+        "$(c(a))"
     end
 end
 
@@ -73,7 +73,7 @@ function ambiguity(nest_name, a::Nested2DArg{O,I}, b::Nested2DArg{O,I}) where {O
     g = col(green)
     o = standardize(a.o, O)
     i = standardize(a.i, I)
-    argerr("Ambiguous or redundant specification in aliased 2D input for '$nest_name': \
+    u2derr("Ambiguous or redundant specification in aliased 2D input for '$nest_name': \
             $(g(o)) value for $(g(i)) is specified as $(expand(a)), \
             but it has already been specified as $(expand(b)). \
             Consider removing either one.")
@@ -245,25 +245,29 @@ function parse_2D_arguments(
     already(outer, inner) = haskey(all_args[outer], inner)
 
     # Record in result with ambiguity guard and type check.
-    function record(arg, outer, inner, value)
+    function record(arg, outer, inner, input)
         if already(outer, inner)
             (ex_arg, _) = all_args[outer][inner]
             ambiguity(nest_name, arg, ex_arg)
         else
             T = all_types[outer][inner]
             value = try
-                convert(T, value)
+                convert(T, input)
             catch
+                parse_2D_arguments # (widly used as a failure marker to avoid nested `try`)
+            end
+            value =
+                value !== parse_2D_arguments ? value :
                 try
-                    T(value)
+                    T(input)
                 catch
                     g = colr(green)
-                    argerr("Could not convert or adapt input at ($(g(outer)), $(g(inner))) \
-                            from $(expand(arg)) with value: $(repr(value)).\n\
-                            Expected type   : $(T)\n\
-                            Received instead: $(typeof(value))")
+                    u2derr(
+                        "Could not convert or adapt input at ($(g(outer)), $(g(inner))) \
+                         from $(expand(arg)) with value: $(repr(input)).\n\
+                         Expected type   : $(T)\n\
+                         Received instead: $(typeof(input))", rethrow)
                 end
-            end
             all_args[outer][inner] = (arg, value)
         end
     end
@@ -282,20 +286,20 @@ function parse_2D_arguments(
                     found_nested = true
                     # Scroll sub-arguments within the nested specification.
                     # (ask forgiveness not permission here)
-                    iterr(e) = begin
+                    iterr(e, throw) = begin
                         fname = uppercasefirst(name(OuterDict))
                         nname = name(InnerDict)
                         y, g = col.((yellow, green))
-                        argerr("$(y(fname)) argument $(g(arg)) \
-                                cannot be iterated as ($(g(nname))=value,) pairs: $e")
+                        u2derr("$(y(fname)) argument $(g(arg)) \
+                                cannot be iterated as ($(g(nname))=value,) pairs: $e", throw)
                     end
                     z = try
                         zip(keys(value), values(value))
                     catch e
-                        iterr(e)
+                        iterr(e, rethrow)
                     end
                     for (nested_arg, val) in z
-                        typeof(nested_arg) <: Integer && iterr("integer keys.")
+                        typeof(nested_arg) <: Integer && iterr("integer keys.", throw)
                         outer, inner = ro(arg, nested_arg)
                         nested = ArgType{O,I}(outer, inner)
                         record(nested, outer, inner, val)
@@ -314,7 +318,7 @@ function parse_2D_arguments(
             if length(splits) == 0
                 oname, iname = name.((O, I))
                 c, g = col.((cyan, green))
-                argerr("Could not recognize $(g(oname)) or $(g(iname)) \
+                u2derr("Could not recognize $(g(oname)) or $(g(iname)) \
                         within argument name $(c(arg)).")
             end
 
@@ -343,8 +347,8 @@ function parse_2D_arguments(
 
     else
         oname, iname = name.((O, I))
-        g = col( green)
-        argerr("Cannot specify both implicit $(g(iname)) ($(repr(implicit_inner))) \
+        g = col(green)
+        u2derr("Cannot specify both implicit $(g(iname)) ($(repr(implicit_inner))) \
                 and implicit $(g(oname)) ($(repr(implicit_outer))).")
     end
 
@@ -591,6 +595,14 @@ function define_2D_api(mod::Module, name::Symbol, O::Type{<:AD}, I::Type{<:AD})
     )
 end
 
+"Report error in interface use."
+struct Use2DErr <: Exception
+    mess::String
+end
+u2derr(m::String, throw = Base.throw) = throw(Use2DErr(m))
+Base.showerror(io::IO, e::Use2DErr) = print(io, e.mess)
+
+"Report error during interface definition."
 struct Def2DAlias <: Exception
     mess::String
 end

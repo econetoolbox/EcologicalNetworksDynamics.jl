@@ -29,6 +29,8 @@ Careful that this random expansion yields possible
 `model + blueprint != same_model + same_blueprint`.
 """
 abstract type RandomTopology <: Blueprint end
+"The NTI name for the given blueprint (type)."
+nti_name(bp::RandomTopology) = nti_name(typeof(bp))
 
 """
 Typical setup for a collection of components and blueprints
@@ -67,10 +69,10 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
                         L::Option{Int64}   # Conceptually a..
                         C::Option{Float64} # .. runtime-checked enum.
                         symmetry::Bool
-                        Random(; kwargs...) =
-                            new(Nti.parse_random_links_arguments(w, kwargs)...)
+                        @bp_construct Random
                     end
                     IT.register_blueprint(Random, "random model"; s)
+                    Nti.nti_name(::Type{<:Random}) = w
                     export Random
                     end
                 end
@@ -89,6 +91,16 @@ end
 
 # ==========================================================================================
 # Construct.
+
+function IT.construct(BP::Type{<:RandomTopology}, a...; kw...)
+    w = nti_name(BP)
+    try
+        Nti.parse_random_links_arguments(w, kw)
+    catch e
+        e isa Mx.Use2DErr || rethrow(e)
+        checkerr(e.mess, rethrow)
+    end
+end
 
 # All-in-one.
 function parse_random_links_arguments(int, kwargs)
@@ -110,23 +122,31 @@ function check_parsed_random_links_arguments(args, int, _)
     if given(:L) && given(:C)
         (Larg, L) = args[:L]
         (Carg, C) = args[:C]
-        argerr("Cannot specify both connectance and number of links \
-                for drawing random $int links. \
-                Received both $(Mx.expand(Larg)) ($L) and $(Mx.expand(Carg)) ($C).")
+        Mx.u2derr("Cannot specify both connectance and number of links \
+                   for drawing random links.\n\
+                   Received both $(Mx.expand(Larg)) ($L) and $(Mx.expand(Carg)) ($C).")
     end
     if !(given(:L) || given(:C))
-        argerr("Neither connectance (C) or number of links (L) \
-                has been specified form drawing random $int links.")
+        c = col(cyan)
+        C, L = c.(("C", "L"))
+        Mx.u2derr("Neither connectance ($C) or number of links ($L) \
+                  has been specified for drawing random links.")
     end
 end
 
 #-------------------------------------------------------------------------------------------
 # Early check.
 
-function early_check(BP::Type{<:RandomTopology})
-    # HERE:
+function IT.bp_early_check(bp::RandomTopology)
+    (; L, C, symmetry) = bp
+    int = nti_name(bp)
+    try
+        parse_random_links_arguments(int, pairs(filter(!isnothing, (; L, C, symmetry))))
+    catch e
+        e isa Mx.Use2DErr || rethrow(e)
+        checkerr(e.mess, rethrow)
+    end
 end
-
 
 # ==========================================================================================
 ## XXX: move to 'competition.jl' once ready.

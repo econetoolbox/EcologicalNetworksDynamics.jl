@@ -14,7 +14,7 @@ abstract type InputRef end
 #-------------------------------------------------------------------------------------------
 
 """
-Report problematic value within user input,
+Report targetted problematic value within user input,
 either meant to become *data* within the model or to *query* it.
 "Upgrading" the report with additional context
 first refers to filling out contextual fields
@@ -72,8 +72,14 @@ end
 CheckError(e::CheckError) = e
 
 "Exposed entrypoint to issue a bubbling report"
-checkerr(value, mess::String, throw = Base.throw; kwargs...) =
+checkerr(value, mess::String, throw::Function = Base.throw; kwargs...) =
     throw(CheckError(value, mess; kwargs...))
+
+"Use to produce report that don't exactly point to one particular value."
+struct NoValue end
+CheckError(mess::String; kwargs...) = CheckError(NoValue, mess; kwargs...)
+checkerr(mess::String, throw::Function = Base.throw; kwargs...) =
+    checkerr(NoValue, mess, throw; kwargs...)
 
 #-------------------------------------------------------------------------------------------
 # User/model input references.
@@ -170,6 +176,7 @@ function Base.showerror(io::IO, e::CheckError)
     skip = isnothing(s) && ref.ref == wholedata # Uninformative line then.
     skip || println(io, "In the provided input$(at(ref))$(targetting(s, ref))$(for_d(s)):")
     println(io, mess)
+    value === NoValue && return
     render_input(io, value)
 end
 

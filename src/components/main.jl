@@ -24,7 +24,7 @@ include("./trophic_type.jl")      # (although these two are rather special)
 # First example of an edges web. ##
 include("./foodweb.jl")
 
-if false # DEBUG (alleviate compile time)
+if true # DEBUG (alleviate compile time)
     # First example of *numeric* nodes data.
     include("./body_mass.jl")
 

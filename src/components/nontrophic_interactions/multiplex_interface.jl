@@ -2,9 +2,10 @@
 # factorized over the same "multiplex network" API.
 module MultiplexInterface
 
-using EcologicalNetworksDynamics: Option, SparseMatrix, AD, argerr
+using EcologicalNetworksDynamics: Option, SparseMatrix, AD
 using EcologicalNetworksDynamics.Display: col, yellow, green, cyan
 const Mx = MultiplexInterface
+const u2derr, Use2DErr = AD.u2derr, AD.Use2DErr
 
 AD.define_aliasing_dict(
     Mx,
@@ -83,7 +84,7 @@ function check_multiplex_arguments(all_parms, implicit_interaction, implicit_par
             for parm in [:sym, :A, :L, :C]
                 if given(int, parm)
                     (arg, _) = all_parms[int][parm]
-                    argerr("No need to specify $(pstandard(parm)) parameter \
+                    u2derr("No need to specify $(pstandard(parm)) parameter \
                             for the trophic layer ($(expand(arg))) \
                             since the adjacency matrix \
                             is already specified in the foodweb.")
@@ -96,7 +97,7 @@ function check_multiplex_arguments(all_parms, implicit_interaction, implicit_par
         if int == :interference
             if given(int, :F)
                 (arg, fn) = all_parms[:interference][:F]
-                argerr("The interference layer \
+                u2derr("The interference layer \
                         needs not be parametrized with a functional form, \
                         but one has been specified as $(expand(arg)): $(repr(fn)).")
             end
@@ -112,7 +113,7 @@ function check_multiplex_arguments(all_parms, implicit_interaction, implicit_par
                 end for (arg, _) in A_specs
             )
             w, g = col.((yellow, green))
-            argerr("Ambiguous specifications for $(w(int)) matrix adjacency: \
+            u2derr("Ambiguous specifications for $(w(int)) matrix adjacency: \
                     both $(g(x)) and $(g(y)) have been specified. \
                     Consider removing one.")
         end
@@ -121,7 +122,7 @@ function check_multiplex_arguments(all_parms, implicit_interaction, implicit_par
         if given(int, :sym) && given(int, :A)
             s, A = (expand(all_parms[int][p][1]) for p in (:sym, :A))
             y = col(yellow)
-            argerr("Symmetry has been specified \
+            u2derr("Symmetry has been specified \
                     for $(y(int)) matrix adjacency ($s) \
                     but the matrix has also been explicitly given ($A). \
                     Consider removing symmetry specification.")
@@ -139,7 +140,7 @@ function check_multiplex_arguments(all_parms, implicit_interaction, implicit_par
                 end for p in (:connectance, :n_links)
             )
             y, g = col.((yellow, green))
-            argerr("Symmetry has been specified \
+            u2derr("Symmetry has been specified \
                     for $(y(int)) matrix adjacency ($s) \
                     but it is unspecified \
                     how the matrix is supposed to be generated. \

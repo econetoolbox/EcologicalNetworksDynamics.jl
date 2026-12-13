@@ -2,7 +2,7 @@ module MultiplexInterface
 
 using EcologicalNetworksDynamics.NontrophicInteractions: Mx
 
-using EcologicalNetworksDynamics.Tests: @argfails
+using EcologicalNetworksDynamics.Tests: @u2dfails
 using Test
 
 # Shorten argument parser names.
@@ -16,90 +16,73 @@ with_int(i; kwargs...) = Mx.parse_multiplex_parameter_for_interaction(i, kwargs)
 
     # The same check is performed regardless of the input type,
     # although the message does reflect the input type.
-    @argfails(
+    @u2dfails(
         nocontext(trophic = (sym = true,)),
-        "No need to specify symmetry parameter for the trophic layer \
-         (sym within a trophic argument) \
+        "No need to specify symmetry parameter for the trophic layer (sym within trophic) \
          since the adjacency matrix is already specified in the foodweb.",
     )
-    @argfails(
+    @u2dfails(
         nocontext(sym = (trophic = true,)),
-        "No need to specify symmetry parameter for the trophic layer \
-         (trophic within a sym argument) \
+        "No need to specify symmetry parameter for the trophic layer (trophic within sym) \
          since the adjacency matrix is already specified in the foodweb.",
     )
-    @argfails(
+    @u2dfails(
         nocontext(sym_t = true),
-        "No need to specify symmetry parameter for the trophic layer \
-         (sym_t argument) \
+        "No need to specify symmetry parameter for the trophic layer (sym_t) \
          since the adjacency matrix is already specified in the foodweb.",
     )
-    @argfails(
+    @u2dfails(
         with_int(:trophic; sym = true),
-        "No need to specify symmetry parameter for the trophic layer \
-         (sym argument) \
+        "No need to specify symmetry parameter for the trophic layer (sym) \
          since the adjacency matrix is already specified in the foodweb.",
     )
-    @argfails(
+    @u2dfails(
         with_parm(:sym; trophic = true),
-        "No need to specify symmetry parameter for the trophic layer \
-         (trophic argument) \
+        "No need to specify symmetry parameter for the trophic layer (trophic) \
          since the adjacency matrix is already specified in the foodweb.",
     )
 
     # Overspecified adjacency matrix.
-    @argfails(
+    @u2dfails(
         with_int(:refuge; L = 5, C = 8),
         "Ambiguous specifications for refuge matrix adjacency: \
-         both connectance (C argument) \
-         and number_of_links (L argument) \
+         both connectance (C) and number_of_links (L) \
          have been specified. Consider removing one.",
     )
-    @argfails(
+    @u2dfails(
         nocontext(; A_refuge = [0 0;], L = (r = 5,)),
         "Ambiguous specifications for refuge matrix adjacency: \
-         both topology (A_refuge argument) \
-         and number_of_links (r within a L argument) \
+         both topology (A_refuge) and number_of_links (r within L) \
          have been specified. Consider removing one.",
     )
 
-    @argfails(
+    @u2dfails(
         nocontext(; sym = (refuge = true,), A_r = [0 0;]),
-        "Symmetry has been specified for refuge matrix adjacency \
-         (refuge within a sym argument) \
-         but the matrix has also been explicitly given \
-         (A_r argument). \
+        "Symmetry has been specified for refuge matrix adjacency (refuge within sym) \
+         but the matrix has also been explicitly given (A_r). \
          Consider removing symmetry specification.",
     )
-    @argfails(
+    @u2dfails(
         with_int(:r; sym = true, A = [0 0;]),
-        "Symmetry has been specified for refuge matrix adjacency \
-         (sym argument) \
-         but the matrix has also been explicitly given \
-         (A argument). \
+        "Symmetry has been specified for refuge matrix adjacency (sym) \
+         but the matrix has also been explicitly given (A). \
          Consider removing symmetry specification.",
     )
 
     # Underspecified adjacency matrix.
-    @argfails(
+    @u2dfails(
         nocontext(; sym = (refuge = true,)),
-        "Symmetry has been specified for refuge matrix adjacency \
-         (refuge within a sym argument) \
+        "Symmetry has been specified for refuge matrix adjacency (refuge within sym) \
          but it is unspecified how the matrix is supposed to be generated. \
-         Consider specifying connectance \
-         (eg. with C_refuge) \
-         or the number of desired links \
-         (eg. with L_refuge).",
+         Consider specifying connectance (eg. with C_refuge) \
+         or the number of desired links (eg. with L_refuge).",
     )
-    @argfails(
+    @u2dfails(
         with_int(:r; sym = true),
-        "Symmetry has been specified for refuge matrix adjacency \
-         (sym argument) \
+        "Symmetry has been specified for refuge matrix adjacency (sym) \
          but it is unspecified how the matrix is supposed to be generated. \
-         Consider specifying connectance \
-         (eg. with connectance) \
-         or the number of desired links \
-         (eg. with n_links).",
+         Consider specifying connectance (eg. with connectance) \
+         or the number of desired links (eg. with n_links).",
     )
 
 end
