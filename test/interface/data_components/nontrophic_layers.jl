@@ -70,6 +70,19 @@ end
     bp.C = 8
     addfails.@check(base + bp, [], (Top.Random, :early, (s, :noval, :uwhole, notboth)))
 
+    #---------------------------------------------------------------------------------------
+    # Late check.
+
+    # Additional checks that topology matches potential links for regular blueprints.
+    err = (s, true, (:m, ((:3, :c), (2, :b))), "Not a potential competition link.")
+    addfails.@check(base + Top([
+        0 0 0 0
+        0 0 0 1
+        0 1 0 0
+        0 1 0 0
+    ]), [], (Top.Matrix, :late, err))
+    addfails.@check(base + Top([(:c, :d) => :b, :b => :d]), [], (Top.Adjacency, :late, err))
+
     # TODO: check *lazy* web calculation.
 
 end

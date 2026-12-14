@@ -396,9 +396,9 @@ end
 
 # 2D indexing into edges mask.
 function obtain(md::Model, s::SL.Web, (mat,)::Tuple{SparseMatrix{Bool}})
-    is, js, _ = findnz(mat)
     res = spzeros(Bool, length(is))
-    for (r, (i, j)) in enumerate(zip(is, js))
+    for (r, (i, j, v)) in enumerate(zip(findnz(mat)...))
+        v || continue
         res[r] = obtain(md, s, (i, j))
     end
     res

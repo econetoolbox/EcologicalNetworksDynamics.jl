@@ -87,6 +87,16 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
         blueprints,
     )
 
+    # Extra indirection required to perform further late-checking.
+    for BP in [Topology.Matrix, Topology.Adjacency]
+        eval(
+            quote
+                $IT.bp_late_check(md::Model, BP::$BP, data) =
+                    Nti.late_check(md::Model, BP, data)
+            end,
+        )
+    end
+
 end
 
 # ==========================================================================================
@@ -146,6 +156,35 @@ function IT.bp_early_check(bp::RandomTopology)
         e isa Mx.Use2DErr || rethrow(e)
         checkerr(e.mess, rethrow)
     end
+end
+
+#-------------------------------------------------------------------------------------------
+# Late check: need to verify links against potential links.
+
+function late_check(md::Model, bp::Blueprint, data)
+    s = IT.selector(bp)
+    IT.late_check(md, s, data) # Generic checks first.
+    check_against_potential(md, bp, data)
+end
+
+function check_against_potential(md, bp, data)
+    w = bp |> IT.selector |> SL.webname
+    p = Symbol(:potential_, w)
+    mask = getproperty(md, p).mask
+    for (i, j) in iter_edges(data)
+        mask[i, j] && continue
+        y = col(yellow)
+        checkerr(
+            true,
+            "Not a potential $(y(w)) link.";
+            mref = to_mref((i, j), md, first(SL.Web(:trophic))),
+        )
+    end
+    A
+end
+iter_edges(adj::IT.BinAdjacency) = IT.iter(adj)
+iter_edges(A::SparseMatrix{Bool}) = EN.filter_map(zip(findnz(A)...)) do (i, j, v)
+    v ? (i, j) : nothing
 end
 
 # ==========================================================================================

@@ -1,8 +1,8 @@
 module NontrophicInteractions
 
 using EcologicalNetworksDynamics.Interface:
-    EN, ST, SL, IT, Component, Network, Model, Blueprint, checkerr
-using EcologicalNetworksDynamics.Display: col, cyan
+    I, EN, ST, SL, IT, Component, Network, Model, Blueprint, checkerr, SparseMatrix, to_mref
+using EcologicalNetworksDynamics.Display: col, cyan, yellow
 using SparseArrays
 const Nti = NontrophicInteractions
 

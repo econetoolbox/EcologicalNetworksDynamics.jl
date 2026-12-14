@@ -126,6 +126,12 @@ iter(a::Adjacency) = I.map(a) do (src, targets)
         (src, tgt, value)
     end
 end |> I.flatten
+# (or just (ref, ref))
+iter(a::BinAdjacency) = I.map(a) do (src, targets)
+    I.map(targets) do tgt
+        (src, tgt)
+    end
+end |> I.flatten
 
 #-------------------------------------------------------------------------------------------
 # Exception handling: there are a lot of possible exceptions
