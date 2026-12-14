@@ -102,7 +102,7 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
         eval(
             quote
                 $IT.bp_late_check(md::Model, BP::$BP, data) =
-                    Nti.late_check(md::Model, BP, data)
+                    Nti.nti_late_check(md::Model, BP, data)
             end,
         )
     end
@@ -130,16 +130,23 @@ function IT.construct(bp::Type{<:RandomTopology}, args...; kwargs...)
     end
 end
 
-# All-in-one.
 function parse_random_links_arguments(int, kwargs)
     args = Mx.parse_multiplex_parameter_for_interaction(int, kwargs;
         check = check_parsed_random_links_arguments)
     args = MultiplexParametersDict{Any}(args)
-    (
-        pop!(args, :L, nothing),
-        pop!(args, :C, nothing),
-        pop!(args, :s, multiplex_defaults[:s][int]),
-    )
+    L = pop!(args, :L, nothing)
+    C = pop!(args, :C, nothing)
+    sym = pop!(args, :s, multiplex_defaults[:s][int])
+    isnothing(C) || urefguard(:C) do
+        IT.fraction(Float64, C)
+    end
+    isnothing(L) || urefguard(:L) do
+        IT.non_negative(Int, L)
+        sym && L % 2 != 0 && checkerr(L,
+            "The desired number of links \
+             in a symmetric context should be even.")
+    end
+    (L, C, sym)
 end
 
 # Extract L/C/symmetry from kwargs, guarding against inconsistencies.
@@ -177,18 +184,16 @@ function IT.bp_early_check(bp::RandomTopology)
 end
 
 #-------------------------------------------------------------------------------------------
-# Late check: need to verify links against potential links.
+# Late check: in addition to typical checks, need to verify links against potential links.
 
-function late_check(md::Model, bp::Blueprint, data)
+function nti_late_check(md::Model, bp::Blueprint, data)
     s = IT.selector(bp)
     IT.late_check(md, s, data) # Generic checks first.
     check_against_potential(md, bp, data)
 end
 
 function check_against_potential(md, bp, data)
-    w = bp |> IT.selector |> SL.webname
-    p = Symbol(:potential_, w)
-    mask = getproperty(md, p).mask
+    mask = potential_interaction(md, bp).mask
     for (i, j) in iter_edges(data)
         mask[i, j] && continue
         y = col(yellow)
@@ -203,6 +208,56 @@ end
 iter_edges(adj::IT.BinAdjacency) = IT.iter(adj)
 iter_edges(A::SparseMatrix{Bool}) = EN.filter_map(zip(findnz(A)...)) do (i, j, v)
     v ? (i, j) : nothing
+end
+
+function potential_interaction(md::Model, bp::Blueprint)
+    w = bp |> IT.selector |> SL.webname
+    p = Symbol(:potential_, w)
+    getproperty(md, p)
+end
+
+#-------------------------------------------------------------------------------------------
+# Late check: the desired number of links should be checked against potential number.
+
+function IT.bp_late_check(md::Model, bp::RandomTopology, _)
+    (; L) = bp
+    isnothing(L) && return
+    max = potential_interaction(md, bp).n_edges
+    L <= max && return
+    _, s, are = nsa(max)
+    checkerr(L, "There $are only $max potential link$s. Cannot ask for more."; uref = :L)
+end
+
+#-------------------------------------------------------------------------------------------
+# Expand.
+
+function IT.expand!(md::Model, bp::RandomTopology, _)
+    s = IT.selector(bp)
+    (; L, C, symmetry) = bp
+    (; S) = md
+    # The idea is to sample the desired number of links among potential links,
+    # keeping in mind that symmetric cases draw samples two by two.
+    # HERE: trouble: the `symmetry` parameter should not even exist
+    # if the underlying potential matrix is not symmetric in general.
+    # This happens at least for refuge and facilitation.
+    # It makes no sense to require sym = true in this case.
+    pot = potential_interaction(md, bp)
+    max = pot.n_edges
+    n_samples = if isnothing(L)
+        symmetry ? (2 * round(Int64, C * max / 2)) : round(Int64, C * max)
+    else
+        symmetry ? L ÷ 2 : L
+    end
+    A = spzeros(Bool, (S, S))
+    is, js, _ = findnz(pot.mask)
+    samples = sample(1:max, n_samples; replace = false)
+    for k in samples
+        i, j = is[k], js[k]
+        A[i, j] = true
+        symmetry || continue
+        A[j, i] = true
+    end
+    IT.expand!(md, s, A)
 end
 
 # ==========================================================================================

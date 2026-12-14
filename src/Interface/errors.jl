@@ -114,12 +114,14 @@ const Ref = Union{Int,Symbol}
 print_ref(uref) = sprint(print_ref, uref)
 function print_ref(io::IO, uref::UserRef{<:Tuple{Ref}})
     (i,) = uref.ref
-    print(io, "[$(repr(i))]")
+    print(io, "$cyan[$(repr(i))]$reset")
 end
 function print_ref(io::IO, uref::UserRef{<:Tuple{Ref,Ref}})
     (i, j) = uref.ref
-    print(io, "[$(repr(i)), $(repr(j))]")
+    print(io, "$cyan[$(repr(i)), $(repr(j))]$reset")
 end
+# Assume a plain symbol unambiguously refers to a value like a blueprint field.
+print_ref(io::IO, uref::UserRef{Symbol}) = print(io, "value $green$(uref.ref)$reset")
 
 "Refer to *both* node index and label."
 const MRef = Tuple{Int,Symbol}
@@ -166,7 +168,7 @@ urefguard(fn::Function, uref) =
 function Base.showerror(io::IO, e::CheckError)
     (; mess, value, s, ref) = e
     at(::Union{UserRef{WholeData},ModelRef}) = "" # (reported as mref then)
-    at(uref) = " at $cyan$(print_ref(uref))$reset"
+    at(uref) = " at " * print_ref(uref)
     targetting(::Nothing, _) = ""
     targetting(_, ::UserRef) = ""
     targetting(::Nothing, ::UserRef) = ""

@@ -5,6 +5,7 @@ using EcologicalNetworksDynamics
 
 using EcologicalNetworksDynamics.Tests:
     EN, ST, SL, Option, @test_disp, @bpfails, addfails, @argfails
+using Random
 using Test
 
 const s, S = SL.Web(:competition)
@@ -39,38 +40,51 @@ end
     @test fieldtypes(Top.Random) == (Option{Int64}, Option{Float64}, Bool)
 
     A = [
-        0 1 1 0
-        0 0 0 0
-        1 0 1 1
-        0 0 0 0
+        0 1 1 0 1
+        0 0 0 0 0
+        1 0 1 1 0
+        0 0 0 0 0
+        0 0 0 0 0
     ]
     fw = Foodweb(A)
-    base = Model(Species("abcd"), fw)
+    base = Model(Species("abcde"), fw)
 
     #---------------------------------------------------------------------------------------
     # Construct.
 
-    bp = Top.Random(; L = 5) # (see detailed test in the multiplex test file)
-    @test bp == Top(; L = 5) # Implicit constructor.
+    bp = Top.Random(; L = 6) # (see detailed test in the multiplex test file)
+    @test bp == Top(; L = 6) # Implicit constructor.
 
+    notboth = "Cannot specify both connectance and number of links for drawing random links.\n\
+               Received both L (6) and C (8.0)."
+    fraction = "Value must belong to [0, 1]."
+    even = "The desired number of links in a symmetric context should be even."
+    neither = "Neither connectance (C) or number of links (L) \
+               has been specified for drawing random links."
     for Cst in [Top.Random, Top]
-        notboth = "Cannot specify both connectance and number of links for drawing random links.\n\
-                 Received both L (5) and C (8.0)."
-        @bpfails(Cst(; L = 5, C = 8),
-            Top.Random, :construct, (s, :noval, :uwhole, notboth))
+        @bpfails(Cst(; L = 6, C = 8), Top.Random, :construct, (s, :noval, :uwhole, notboth))
+        @bpfails(Cst(; C = 1.5), Top.Random, :construct, (s, 1.5, (:u, :C), fraction))
+        @bpfails(Cst(; sym = true, L = 5), Top.Random, :construct, (s, 5, (:u, :L), even))
+        @test Cst(; sym = false, L = 5).L == 5 # (although *that* is okay)
     end
-    @bpfails(Top.Random(;),
-        Top.Random, :construct,
-        (s, :noval, :uwhole,
-            "Neither connectance (C) or number of links (L) \
-            has been specified for drawing random links."))
+    @bpfails(Top.Random(;), Top.Random, :construct, (s, :noval, :uwhole, neither))
     @argfails(Top(), "No argument provided.")
 
+
     #---------------------------------------------------------------------------------------
-    # Early check.
+    # Early check (all available).
 
     bp.C = 8
     addfails.@check(base + bp, [], (Top.Random, :early, (s, :noval, :uwhole, notboth)))
+
+    bp.L, bp.C = (nothing, -5)
+    addfails.@check(base + bp, [], (Top.Random, :early, (s, -5.0, (:u, :C), fraction)))
+
+    bp.L, bp.C = (5, nothing)
+    addfails.@check(base + bp, [], (Top.Random, :early, (s, 5, (:u, :L), even)))
+
+    bp.L, bp.C = (nothing, nothing)
+    addfails.@check(base + bp, [], (Top.Random, :early, (s, :noval, :uwhole, neither)))
 
     #---------------------------------------------------------------------------------------
     # Late check.
@@ -78,12 +92,30 @@ end
     # Additional checks that topology matches potential links for regular blueprints.
     err = (s, true, (:m, ((:3, :c), (2, :b))), "Not a potential competition link.")
     addfails.@check(base + Top([
-        0 0 0 0
-        0 0 0 1
-        0 1 0 0
-        0 1 0 0
+        0 0 0 0 0
+        0 0 0 1 0
+        0 1 0 0 0
+        0 1 0 0 0
+        0 0 0 0 0
     ]), [], (Top.Matrix, :late, err))
     addfails.@check(base + Top([(:c, :d) => :b, :b => :d]), [], (Top.Adjacency, :late, err))
+
+    addfails.@check(base + bp, [],
+        (Top.Random, :late,
+            (s, 8, (:u, :L), "There are only 6 potential links. Cannot ask for more.")))
+
+    #---------------------------------------------------------------------------------------
+    # Expand.
+
+    Random.seed!(12)
+    m = base + Top(; L = 2)
+    @test m.competition.mask == [
+        0 0 0 0 0
+        0 0 0 0 1
+        0 0 0 0 0
+        0 0 0 0 0
+        0 1 0 0 0
+    ]
 
     # TODO: check *lazy* web calculation.
 

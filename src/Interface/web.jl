@@ -119,8 +119,19 @@ function define_web_properties(mod::Module, s::SL.Web;
     IT.define_propspace(:($prop.iter))
     IT.define_propspace(:($prop.iter.index))
     IT.define_propspace(:($prop.iter.label))
+
+    # TODO: this is too magic. It reduces boilerplate a lot below but is there a better way?
+    level_signature(fn) =
+        if hasmethod(fn, Tuple{Network,Model})
+            fn
+        else
+            # .. because that signature augmentation is a rather wild guess,
+            # although it *may* always work for plain properties.
+            (nw::Network, ::Model) -> fn(nw)
+        end
+
     defmeth(fn, props) = IT.define_method(
-        isnothing(decorator) ? fn : decorator(fn);
+        isnothing(decorator) ? fn : decorator(level_signature(fn));
         depends,
         read_as = map(p -> paste_paths(prop, p), props),
     )

@@ -52,12 +52,11 @@ const s, S = SL.EdgeField(:inter_producer, :competition)
     # Early check.
     @bpfails(ProducerCompetition.Diagonal(; diag = -2),
         ProducerCompetition.Diagonal, :construct,
-        (s, -2.0, :uwhole, "Value cannot be negative."))
+        (s, -2.0, (:u, :diag), "Value cannot be negative."))
     bp.off -= 5
     addfails.@check(base + bp, [],
         (ProducerCompetition.Diagonal, :early,
-            (s, -5.0, :uwhole, "Value cannot be negative.")))
-    # TODO: report field name instead. Introduce IT.fields_check(::Type{BP})?
+            (s, -5.0, (:u, :off), "Value cannot be negative.")))
 
     #---------------------------------------------------------------------------------------
     # Expand.

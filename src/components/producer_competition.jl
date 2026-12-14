@@ -1,7 +1,7 @@
 module ProducerCompetitionDef
 
 using EcologicalNetworksDynamics.Interface:
-    EN, SL, IT, @bp_construct, Model, argerr, Adjacency, Blueprint, @alias
+    EN, SL, IT, @bp_construct, Model, argerr, Adjacency, Blueprint, @alias, urefguard
 using EcologicalNetworksDynamics.KwargsHelpers
 using LinearAlgebra
 
@@ -25,6 +25,13 @@ mutable struct Diagonal <: Blueprint
 end
 IT.register_blueprint(Diagonal, "diagonal/off-diagonal values"; s)
 
+early_check(diag, off) =
+    for (name, value) in [(:diag, diag), (:off, off)]
+        urefguard(name) do
+            IT.early_check(s, value)
+        end
+    end
+
 function IT.construct(::Type{Diagonal}, a...; kw...)
     @kwargs_helpers kw
     alias!(:diag, :diagonal, :d)
@@ -33,9 +40,9 @@ function IT.construct(::Type{Diagonal}, a...; kw...)
     d = take_or!(:diag, 1.0)
     o = take_or!(:off, 0.0)
     no_unused_arguments()
-    IT.early_check.((s,), (d, o))
+    early_check(d, o)
 end
-IT.bp_early_check(bp::Diagonal) = IT.early_check.((s,), (bp.diag, bp.off))
+IT.bp_early_check(bp::Diagonal) = early_check(bp.diag, bp.off)
 
 function IT.expand!(md::Model, ::Diagonal, (diag, off))
     n = md.producers.count
