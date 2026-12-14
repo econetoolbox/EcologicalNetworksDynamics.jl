@@ -42,9 +42,8 @@ multiplex_defaults = MultiplexParametersDict(;
     ),
     symmetry = InteractionDict(;
         competition = true,
-        facilitation = false,
         interference = true,
-        refuge = false,
+        # Facilitation and Refuge must be non-symmetric.
     ),
 )
 

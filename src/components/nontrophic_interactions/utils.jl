@@ -1,3 +1,17 @@
+"Parent of components bringing NTI topology layer."
+abstract type LayerTopology <: Component end
+
+"""
+Blueprints expanding into a random NTI topology according to the relevant model
+with the given desired number of links `L` or connectance `C`.
+Careful that this random expansion yields possible
+`model + blueprint != same_model + same_blueprint`.
+"""
+abstract type RandomTopology <: Blueprint end
+
+"Selector to the potential web underlying the user-defined web."
+function potential end
+
 """
 Construct default web selector + associated `potential_`.
 This unfortunately has to be extracted from the next
@@ -9,38 +23,24 @@ function define_web_selectors(webname::Symbol)
     p, P = SL.Web(Symbol(:potential_, w))
     eval(
         quote
-            $SL.is_symmetric(::$S) = false # (= not in the *general* case)
             $SL.is_sparse(::$S) = true
             $SL.name_variants(::$P) =
                 Symbol.((:potential_, :Potential), $SL.name_variants($s))
             $SL.component(::$P) = $EN.Foodweb
             $SL.sidenames(::$P) = (:species, :species)
             $SL.is_sparse(::$P) = true
-            $SL.is_symmetric(::$P) = false
+            (::typeof($potential))(::$S) = $p
         end,
     )
     (s, S), (p, P)
 end
 
-"Parent of components bringing NTI topology layer."
-abstract type LayerTopology <: Component end
-
-"""
-Blueprints expanding into a random NTI topology according to the relevant model
-with the given desired number of links `L` or connectance `C`.
-Careful that this random expansion yields possible
-`model + blueprint != same_model + same_blueprint`.
-"""
-abstract type RandomTopology <: Blueprint end
-"The NTI name for the given blueprint or component (type), if relevant."
-nti_name(cp::LayerTopology) = nti_name(typeof(cp))
-nti_name(bp::RandomTopology) = nti_name(typeof(bp))
-
 """
 Typical setup for a collection of components and blueprints
 bringing a new non-trophic layer to the network.
 """
-function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::Function)
+function define_typical_nti(mod::Module, s::SL.Web, potential_links::Function)
+    p = potential(s)
 
     # Lazily construct potential web on first property access.
     decorator(fn) = function decorated(nw::Network, md::Model)
@@ -73,11 +73,11 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
                     mutable struct Random <: $RandomTopology
                         L::Option{Int64}   # Conceptually a..
                         C::Option{Float64} # .. runtime-checked enum.
-                        symmetry::Bool
+                        # Can only configure symmetry if the underlying potential is.
+                        $(SL.is_symmetric(p) ? :(symmetry::Bool) : nothing)
                         @bp_construct Random
                     end
                     IT.register_blueprint(Random, "random model"; s)
-                    Nti.nti_name(::Type{<:Random}) = w
                     export Random
                     end
                 end
@@ -92,10 +92,6 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
         blueprints,
         super = LayerTopology,
     )
-
-    eval(quote
-        $Nti.nti_name(::$_Topology) = $w
-    end)
 
     # Extra indirection required to perform further late-checking.
     for BP in [Topology.Matrix, Topology.Adjacency]
@@ -120,36 +116,37 @@ function IT.construct(s::SL.Web, cp::LayerTopology, args...; kwargs...)
         s, cp, input, rest...; kwargs...)
 end
 
-function IT.construct(bp::Type{<:RandomTopology}, args...; kwargs...)
-    w = nti_name(bp)
+function IT.construct(BP::Type{<:RandomTopology}, args...; kwargs...)
+    s = IT.selector(BP)
     try
-        Nti.parse_random_links_arguments(w, kwargs)
+        Nti.parse_random_links_arguments(s, kwargs)
     catch e
         e isa Mx.Use2DErr || rethrow(e)
         checkerr(e.mess, rethrow)
     end
 end
 
-function parse_random_links_arguments(int, kwargs)
-    args = Mx.parse_multiplex_parameter_for_interaction(int, kwargs;
+function parse_random_links_arguments(s::SL.Web, kwargs)
+    p = potential(s)
+    sp = SL.is_symmetric(p)
+    w = SL.webname(s)
+    args = Mx.parse_multiplex_parameter_for_interaction(w, kwargs;
         check = check_parsed_random_links_arguments)
     args = MultiplexParametersDict{Any}(args)
     L = pop!(args, :L, nothing)
     C = pop!(args, :C, nothing)
-    sym = pop!(args, :s, multiplex_defaults[:s][int])
+    sym = sp ? pop!(args, :s, multiplex_defaults[:s][w]) : nothing
     isnothing(C) || urefguard(:C) do
         IT.fraction(Float64, C)
     end
     isnothing(L) || urefguard(:L) do
         IT.non_negative(Int, L)
-        sym && L % 2 != 0 && checkerr(L,
-            "The desired number of links \
-             in a symmetric context should be even.")
+        sp && sym && L % 2 != 0 && checkerr(L,
+                "The desired number of links in a symmetric context should be even.")
     end
-    (L, C, sym)
+    sp ? (L, C, sym) : (L, C)
 end
 
-# Extract L/C/symmetry from kwargs, guarding against inconsistencies.
 function check_parsed_random_links_arguments(args, int, _)
     isnothing(int) && throw("BUG: should only be called in explicit interaction context.")
     args = args[int]
@@ -157,6 +154,7 @@ function check_parsed_random_links_arguments(args, int, _)
     if given(:L) && given(:C)
         (Larg, L) = args[:L]
         (Carg, C) = args[:C]
+        # XXX: could we not just `checkerr`?
         Mx.u2derr("Cannot specify both connectance and number of links \
                    for drawing random links.\n\
                    Received both $(Mx.expand(Larg)) ($L) and $(Mx.expand(Carg)) ($C).")
@@ -165,7 +163,7 @@ function check_parsed_random_links_arguments(args, int, _)
         c = col(cyan)
         C, L = c.(("C", "L"))
         Mx.u2derr("Neither connectance ($C) or number of links ($L) \
-                  has been specified for drawing random links.")
+                   has been specified for drawing random links.")
     end
 end
 
@@ -173,10 +171,12 @@ end
 # Early check.
 
 function IT.bp_early_check(bp::RandomTopology)
-    (; L, C, symmetry) = bp
-    int = nti_name(bp)
+    s = IT.selector(bp)
+    BP = typeof(bp)
+    names = fieldnames(BP)
+    fields = NamedTuple{names}(getfield.((bp,), names))
     try
-        parse_random_links_arguments(int, pairs(filter(!isnothing, (; L, C, symmetry))))
+        parse_random_links_arguments(s, pairs(filter(!isnothing, fields)))
     catch e
         e isa Mx.Use2DErr || rethrow(e)
         checkerr(e.mess, rethrow)
@@ -193,6 +193,7 @@ function nti_late_check(md::Model, bp::Blueprint, data)
 end
 
 function check_against_potential(md, bp, data)
+    w = IT.selector(bp) |> SL.webname
     mask = potential_interaction(md, bp).mask
     for (i, j) in iter_edges(data)
         mask[i, j] && continue
@@ -233,20 +234,18 @@ end
 
 function IT.expand!(md::Model, bp::RandomTopology, _)
     s = IT.selector(bp)
-    (; L, C, symmetry) = bp
+    sp = s |> potential |> SL.is_symmetric
+    (; L, C) = bp
     (; S) = md
     # The idea is to sample the desired number of links among potential links,
     # keeping in mind that symmetric cases draw samples two by two.
-    # HERE: trouble: the `symmetry` parameter should not even exist
-    # if the underlying potential matrix is not symmetric in general.
-    # This happens at least for refuge and facilitation.
-    # It makes no sense to require sym = true in this case.
     pot = potential_interaction(md, bp)
     max = pot.n_edges
+    sym = sp && bp.symmetry
     n_samples = if isnothing(L)
-        symmetry ? (2 * round(Int64, C * max / 2)) : round(Int64, C * max)
+        sym ? (2 * round(Int64, C * max / 2)) : round(Int64, C * max)
     else
-        symmetry ? L ÷ 2 : L
+        sym ? L ÷ 2 : L
     end
     A = spzeros(Bool, (S, S))
     is, js, _ = findnz(pot.mask)
@@ -254,7 +253,7 @@ function IT.expand!(md::Model, bp::RandomTopology, _)
     for k in samples
         i, j = is[k], js[k]
         A[i, j] = true
-        symmetry || continue
+        sym || continue
         A[j, i] = true
     end
     IT.expand!(md, s, A)
@@ -271,6 +270,8 @@ using ..NontrophicInteractions: Nti
 const (s, S), (p, P) = Nti.define_web_selectors(:competition)
 SL.sidenames(::S) = (:species, :species)
 SL.name_variants(::S) = (:competition, :Competition)
+SL.is_symmetric(::P) = true # The potential links are symmetric..
+SL.is_symmetric(::S) = false # .. but the actual layer *may* not be.
 
 "Competition links can only occur between two sessile species (producers)."
 function potential_links(::Network, md::Model)
@@ -279,7 +280,7 @@ function potential_links(::Network, md::Model)
     ((i, j) for i in prods, j in prods if i != j) # i <-competes-> j
 end
 
-Nti.define_typical_nti(Competition, s, p, potential_links)
+Nti.define_typical_nti(Competition, s, potential_links)
 
 const default = (;
     intensity = Nti.multiplex_defaults[:I][:competition],

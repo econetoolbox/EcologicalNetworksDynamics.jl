@@ -100,6 +100,7 @@ end
     ]), [], (Top.Matrix, :late, err))
     addfails.@check(base + Top([(:c, :d) => :b, :b => :d]), [], (Top.Adjacency, :late, err))
 
+    bp.L = 8
     addfails.@check(base + bp, [],
         (Top.Random, :late,
             (s, 8, (:u, :L), "There are only 6 potential links. Cannot ask for more.")))

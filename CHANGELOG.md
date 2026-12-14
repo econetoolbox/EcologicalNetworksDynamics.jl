@@ -171,6 +171,15 @@
 
 # Bugfixes
 
+- Protect against obtaining meaninglessly "symmetric" NTI layers
+  over fundamentally non-symmetric relations. For instance,
+  the following would not work anymore:
+  ```jl
+  Model(
+    Foodweb([:a => (:b, :c), :d => (:b, :e)]),
+    Nti.Facilitation.Topology(; L = 4, sym = true), # `sym` not configurable anymore..
+  ).facilitation.links.matrix # .. because it would make this meaninglessly symmetric.
+  ```
 - Fix world count in Framework `@conflicts` macro with Julia 1.12.
 
 # v0.3.1
