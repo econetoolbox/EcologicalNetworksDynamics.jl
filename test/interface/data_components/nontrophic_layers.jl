@@ -3,7 +3,8 @@ module NonTrophicLayers
 
 using EcologicalNetworksDynamics
 
-using EcologicalNetworksDynamics.Tests: EN, ST, SL, Option, @test_disp, @bpfails, addfails
+using EcologicalNetworksDynamics.Tests:
+    EN, ST, SL, Option, @test_disp, @bpfails, addfails, @argfails
 using Test
 
 const s, S = SL.Web(:competition)
@@ -49,20 +50,21 @@ end
     #---------------------------------------------------------------------------------------
     # Construct.
 
-    bp = Top.Random(; L = 5)
+    bp = Top.Random(; L = 5) # (see detailed test in the multiplex test file)
+    @test bp == Top(; L = 5) # Implicit constructor.
 
-    notboth = "Cannot specify both connectance and number of links for drawing random links.\n\
-             Received both L (5) and C (8.0)."
-    @bpfails(Top.Random(; L = 5, C = 8),
-        Top.Random, :construct, (s, :noval, :uwhole, notboth))
-
+    for Cst in [Top.Random, Top]
+        notboth = "Cannot specify both connectance and number of links for drawing random links.\n\
+                 Received both L (5) and C (8.0)."
+        @bpfails(Cst(; L = 5, C = 8),
+            Top.Random, :construct, (s, :noval, :uwhole, notboth))
+    end
     @bpfails(Top.Random(;),
         Top.Random, :construct,
         (s, :noval, :uwhole,
             "Neither connectance (C) or number of links (L) \
-             has been specified for drawing random links."))
-
-    # TODO: test more invalid input and upgrade reports.
+            has been specified for drawing random links."))
+    @argfails(Top(), "No argument provided.")
 
     #---------------------------------------------------------------------------------------
     # Early check.

@@ -22,6 +22,9 @@ function define_web_selectors(webname::Symbol)
     (s, S), (p, P)
 end
 
+"Parent of components bringing NTI topology layer."
+abstract type LayerTopology <: Component end
+
 """
 Blueprints expanding into a random NTI topology according to the relevant model
 with the given desired number of links `L` or connectance `C`.
@@ -29,7 +32,8 @@ Careful that this random expansion yields possible
 `model + blueprint != same_model + same_blueprint`.
 """
 abstract type RandomTopology <: Blueprint end
-"The NTI name for the given blueprint (type)."
+"The NTI name for the given blueprint or component (type), if relevant."
+nti_name(cp::LayerTopology) = nti_name(typeof(cp))
 nti_name(bp::RandomTopology) = nti_name(typeof(bp))
 
 """
@@ -57,6 +61,7 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
         decorator,
     )
 
+    w = SL.webname(s) |> Meta.quot
     blueprints = [
         mod.eval(
             (
@@ -64,7 +69,7 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
                     module Blueprints
                     using EcologicalNetworksDynamics.Interface:
                         IT, SL, Blueprint, Option, @bp_construct
-                    const s, w, Nti = $s, SL.webname($s), $Nti
+                    const s, w, Nti = $s, $w, $Nti
                     mutable struct Random <: $RandomTopology
                         L::Option{Int64}   # Conceptually a..
                         C::Option{Float64} # .. runtime-checked enum.
@@ -85,7 +90,12 @@ function define_typical_nti(mod::Module, s::SL.Web, p::SL.Web, potential_links::
         componentname = :Topology,
         requires = [EN.Foodweb],
         blueprints,
+        super = LayerTopology,
     )
+
+    eval(quote
+        $Nti.nti_name(::$_Topology) = $w
+    end)
 
     # Extra indirection required to perform further late-checking.
     for BP in [Topology.Matrix, Topology.Adjacency]
@@ -102,10 +112,18 @@ end
 # ==========================================================================================
 # Construct.
 
-function IT.construct(BP::Type{<:RandomTopology}, a...; kw...)
-    w = nti_name(BP)
+function IT.construct(s::SL.Web, cp::LayerTopology, args...; kwargs...)
+    isempty(kwargs) || return cp.Random(args...; kwargs...)
+    isempty(args) && argerr("No argument provided.")
+    input, rest... = args
+    invoke(IT.construct, Tuple{SL.Web,Component,Any,Vararg},
+        s, cp, input, rest...; kwargs...)
+end
+
+function IT.construct(bp::Type{<:RandomTopology}, args...; kwargs...)
+    w = nti_name(bp)
     try
-        Nti.parse_random_links_arguments(w, kw)
+        Nti.parse_random_links_arguments(w, kwargs)
     catch e
         e isa Mx.Use2DErr || rethrow(e)
         checkerr(e.mess, rethrow)

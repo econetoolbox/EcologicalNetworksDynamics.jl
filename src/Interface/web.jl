@@ -13,6 +13,7 @@ function define_reflexive_web_component(mod::Module, s::SL.Web;
     implied = [],
     requires = [],
     blueprints = [],
+    super = Component,
 )
     S = typeof(s)
     prop, Prop = SL.propnames(s)
@@ -83,6 +84,7 @@ function define_reflexive_web_component(mod::Module, s::SL.Web;
             define_component($CPname, $mod;
                 requires = [$Class, $requires...],
                 blueprints = [$bpmod, $blueprints...],
+                super = $super,
             )
         end,
     )
@@ -214,12 +216,12 @@ end
 # Construct.
 
 # Pick blueprint depending on input conversion success.
-function construct(s::SL.Web, Web::Component, input, args...; kwargs...)
+function construct(s::SL.Web, cp::Component, input, args...; kwargs...)
     try
         try_convert(
             input,
-            SparseMatrix{Bool} => A -> Web.Matrix(A, args...; kwargs...),
-            BinAdjacency => A -> Web.Adjacency(A, args...; kwargs...),
+            SparseMatrix{Bool} => A -> cp.Matrix(A, args...; kwargs...),
+            BinAdjacency => A -> cp.Adjacency(A, args...; kwargs...),
         )
     catch e
         e isa LibError || rethrow(e)
