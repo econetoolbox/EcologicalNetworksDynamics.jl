@@ -111,6 +111,7 @@ CS.default(::Type{Pack}, ::Val{:b}) = 8
     hasall(s) = for cp in [A, B, C, D, X, Y]
         @test has_component(s, cp)
     end
+
     x, y = X.b(), Y.b()
     hasall(e + x + pk + y)
     hasall(e + pk + x + y)

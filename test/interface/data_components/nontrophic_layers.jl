@@ -11,6 +11,17 @@ using Test
 const w, W = SL.Web(:competition)
 const i, I = SL.EdgeField(:competition, :intensity)
 const f, F = SL.GraphField(:competition_functional_form)
+const l, L = SL.GraphField(:competition_layer)
+
+A = [
+    0 1 1 0 1
+    0 0 0 0 0
+    1 0 1 1 0
+    0 0 0 0 0
+    0 0 0 0 0
+]
+fw = Foodweb(A)
+base = Model(Species("abcde"), fw)
 
 @testset "NonTrophicInteractions module." begin
 
@@ -40,16 +51,6 @@ end
     @test Top.Random <: Blueprint
     @test fieldnames(Top.Random) == (:L, :C, :symmetry)
     @test fieldtypes(Top.Random) == (Option{Int64}, Option{Float64}, Bool)
-
-    A = [
-        0 1 1 0 1
-        0 0 0 0 0
-        1 0 1 1 0
-        0 0 0 0 0
-        0 0 0 0 0
-    ]
-    fw = Foodweb(A)
-    base = Model(Species("abcde"), fw)
 
     # Potential links for the layer have been brought by the foodweb
     # but they are only lazily calculated when needed.
@@ -167,24 +168,55 @@ end
 @testset "NTI.FunctionalForm components." begin
 
     @test Nti.Competition.FunctionalForm isa Component
-    FF = Nti.Competition.FunctionalForm
-    @test_disp(FF,
+    Ff = Nti.Competition.FunctionalForm
+    @test_disp(Ff,
         """
         NontrophicInteractions.Competition.FunctionalForm \
         (component for $(ST.Network), expandable from:
           Raw: function(gamma, dgamma) -> effect,
         )\
         """)
-    @test fieldnames(typeof(FF)) == (:Raw,)
-    @test fieldnames(FF.Raw) == (:fn,)
-    @test fieldtypes(FF.Raw) == (Function,)
+    @test fieldnames(typeof(Ff)) == (:Raw,)
+    @test fieldnames(Ff.Raw) == (:fn,)
+    @test fieldtypes(Ff.Raw) == (Function,)
     @bpfails(
-        FF(sqrt),
-        FF.Raw,
+        Ff(sqrt),
+        Ff.Raw,
         :construct,
         (f, sqrt, :uwhole,
             "Function cannot be called as #sqrt(Float64, Float64).")
     )
+
+end
+
+@testset "NTI.Layer component and blueprint pack." begin
+
+    @test Nti.Competition.Layer isa Component
+    Lr = Nti.Competition.Layer
+    @test_disp(Lr,
+        """
+        NontrophicInteractions.Competition.Layer \
+        (component for $(ST.Network), expandable from:
+          Raw: no particular data (marker component),
+        )\
+        """)
+    @test fieldnames(Lr.Raw) == ()
+    bp = Lr.Raw()
+
+    # This brings nothing, but marks the presence
+    # of all the components required for the NTI.
+    m = base
+    addfails.@missing(m + bp, Nti.Competition.Topology, Lr, [Lr.Raw], nothing)
+
+    m += Nti.Competition.Topology(; L = 2)
+    addfails.@missing(m + bp, Nti.Competition.Intensity, Lr, [Lr.Raw], nothing)
+
+    m += Nti.Competition.Intensity(5)
+    addfails.@missing(m + bp, Nti.Competition.FunctionalForm, Lr, [Lr.Raw], nothing)
+
+    m += Nti.Competition.FunctionalForm((x, dx) -> x + dx)
+    m += bp
+    @test has_component(m, Lr)
 
 end
 

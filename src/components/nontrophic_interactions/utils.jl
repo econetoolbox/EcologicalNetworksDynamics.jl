@@ -149,6 +149,25 @@ function define_typical_nti(
         end,
     )
 
+    #---------------------------------------------------------------------------------------
+    # The overall 'Layer' component brings them all and is used to mean them all.
+    # This is a simple "marker" component with no actual data associated with it.
+    # Its mere *presence* indicates that all other components are ready.
+
+    l, L = SL.GraphField(Symbol(wb, :_layer))
+    IT.eval(quote
+        SL.name_variants(::$L) = $(Symbol(), Symbol(w, :_layer), Symbol(W, :Layer))
+    end)
+    Layer, _Layer = IT.eval(
+        quote
+            define_graph_field($mod, $l;
+                componentname = :Layer,
+                raw_from = nothing,
+                requires = $[Topology, Intensity, FunctionalForm],
+            )
+        end,
+    )
+
 end
 
 # ==========================================================================================

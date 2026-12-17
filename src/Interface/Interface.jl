@@ -208,7 +208,7 @@ function name_among(expected, input)
 end
 
 function callable(fn::Function, types::Type...)
-    hasmethod(fn, types) && return
+    hasmethod(fn, types) && return fn
     name = typeof(fn).name.name
     checkerr(fn, "Function cannot be called as $name$types.")
 end

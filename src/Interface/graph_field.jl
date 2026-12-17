@@ -6,16 +6,13 @@ Typical setup for a component bringing a new graph-level scalar data to the netw
 The data is passed as-is to the internals, so it is enforced to be immutable.
 Returns the defined component and its type.
 """
-function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.CamelCase(s),
-    raw_from = "raw $(SL.snake_case(s)) value",
+function define_graph_field(mod::Module, s::SL.GraphField;
+    componentname = SL.CamelCase(s),
+    raw_from = "raw $(SL.snake_case(s)) value", # (`nothing` for marker field with no data)
+    requires = [],
 )
     S = typeof(s)
     shortname, singular, Singular = SL.name_variants(s)
-
-    T = SL.type(s)
-    ST.is_deep_immutable(T) || throw(
-        "Cannot pick this type for graph-level scalar data because it is mutable: $T.",
-    )
 
     # ======================================================================================
     # Only one blueprint for now.
@@ -28,19 +25,33 @@ function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.Ca
             quote
                 module $Blueprints
                 import EcologicalNetworksDynamics.Interface: IT, @bp_construct
-                const s, T = $s, $T
-
-                mutable struct Raw <: IT.GraphScalarBlueprint
-                    $field::T
-                    @bp_construct Raw
-                end
-                export Raw
-                IT.register_blueprint(Raw, $raw_from; s)
-
+                const s = $s
                 end
             end
         ).args |> last,
     )
+
+    if isnothing(raw_from)
+        bpmod.eval(quote
+            struct Raw <: IT.GraphScalarBlueprint end
+            export Raw
+            IT.register_blueprint(Raw, "no particular data (marker component)"; s)
+        end)
+    else
+        T = SL.type(s)
+        ST.is_deep_immutable(T) || throw(
+            "Cannot pick this type for graph-level scalar data because it is mutable: $T.",
+        )
+        bpmod.eval(quote
+            const T = $T
+            mutable struct Raw <: IT.GraphScalarBlueprint
+                $field::T
+                @bp_construct Raw
+            end
+            export Raw
+            IT.register_blueprint(Raw, $raw_from; s)
+        end)
+    end
 
     # ======================================================================================
     # The component itself.
@@ -48,7 +59,10 @@ function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.Ca
     CPname = componentname |> Meta.quot
     cp = IT.eval(
         quote # Need to reach toplevel first to access generated values.
-            define_component($CPname, $mod; blueprints = [$bpmod])
+            define_component($CPname, $mod;
+                blueprints = [$bpmod],
+                requires = $requires,
+            )
         end,
     )
     CP = typeof(cp)
