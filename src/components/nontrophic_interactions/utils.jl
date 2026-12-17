@@ -21,14 +21,13 @@ function define_web_selectors(webname::Symbol)
     s, S = SL.Web(webname)
     w = SL.webname(s)
     p, P = SL.Web(Symbol(:potential_, w))
-    eval(
+    SL.eval(
         quote
-            $SL.is_sparse(::$S) = true
-            $SL.name_variants(::$P) =
-                Symbol.((:potential_, :Potential), $SL.name_variants($s))
-            $SL.component(::$P) = $EN.Foodweb
-            $SL.sidenames(::$P) = (:species, :species)
-            $SL.is_sparse(::$P) = true
+            is_sparse(::$S) = true
+            name_variants(::$P) = Symbol.((:potential_, :Potential), name_variants($s))
+            component(::$P) = EN.Foodweb
+            sidenames(::$P) = (:species, :species)
+            is_sparse(::$P) = true
             (::typeof($potential))(::$S) = $p
         end,
     )
@@ -39,7 +38,12 @@ end
 Typical setup for a collection of components and blueprints
 bringing a new non-trophic layer to the network.
 """
-function define_typical_nti(mod::Module, s::SL.Web, potential_links::Function)
+function define_typical_nti(
+    mod::Module,
+    s::SL.Web,
+    potential_links::Function,
+    short::Symbol,
+)
     p = potential(s)
 
     # Lazily construct potential web on first property access.
@@ -61,35 +65,33 @@ function define_typical_nti(mod::Module, s::SL.Web, potential_links::Function)
         decorator,
     )
 
-    w = SL.webname(s) |> Meta.quot
-    blueprints = [
-        mod.eval(
-            (
-                quote
-                    module Blueprints
-                    using EcologicalNetworksDynamics.Interface:
-                        IT, SL, Blueprint, Option, @bp_construct
-                    const s, w, Nti = $s, $w, $Nti
-                    mutable struct Random <: $RandomTopology
-                        L::Option{Int64}   # Conceptually a..
-                        C::Option{Float64} # .. runtime-checked enum.
-                        # Can only configure symmetry if the underlying potential is.
-                        $(SL.is_symmetric(p) ? :(symmetry::Bool) : nothing)
-                        @bp_construct Random
-                    end
-                    IT.register_blueprint(Random, "random model"; s)
-                    export Random
-                    end
+    bps = mod.eval(
+        (
+            quote
+                module Blueprints
+                using EcologicalNetworksDynamics.Interface:
+                    IT, SL, Blueprint, Option, @bp_construct
+                const s, Nti = $s, $Nti
+                mutable struct Random <: $RandomTopology
+                    L::Option{Int64}   # Conceptually a..
+                    C::Option{Float64} # .. runtime-checked enum.
+                    # Can only configure symmetry if the underlying potential is.
+                    $(SL.is_symmetric(p) ? :(symmetry::Bool) : nothing)
+                    @bp_construct Random
                 end
-            ).args |> last,
-        ),
-    ]
+                IT.register_blueprint(Random, "random model"; s)
+                export Random
+                end
+            end
+        ).args |> last,
+    )
+    extract(bpname) = mod.eval(:(Blueprints.$bpname)) # (required to reach toplevel again)
 
     # The actual topology component brings effective links to the model.
     Topology, _Topology = IT.define_reflexive_web_component(mod, s;
         componentname = :Topology,
         requires = [EN.Foodweb],
-        blueprints,
+        blueprints = [extract(:Random)],
         super = LayerTopology,
     )
 
@@ -102,6 +104,26 @@ function define_typical_nti(mod::Module, s::SL.Web, potential_links::Function)
             end,
         )
     end
+
+    # The intensity component (and its default blueprints) bring values to the edges.
+    w = SL.webname(s)
+    i, I = SL.EdgeField(w, :intensity)
+    w, W = SL.name_variants(s)
+    IT.eval(
+        quote
+            SL.name_variants(::$I) = $(Symbol.(
+                (w, w, W, W, short),
+                (:_intensity, :_intensities, :Intensity, :Intensities, Symbol()),
+            ))
+            SL.type(::$I) = Float64
+            IT.early_check(::$I, x::Real) = IT.non_negative(Float64, x)
+        end,
+    )
+
+    # Need to evaluate at toplevel to benefit from prior definitions withn this fn body.
+    Intensity, _Intensity = IT.eval(quote
+        define_web_field_component($mod, $i; componentname = :Intensity)
+    end)
 
 end
 
@@ -141,7 +163,8 @@ function parse_random_links_arguments(s::SL.Web, kwargs)
     end
     isnothing(L) || urefguard(:L) do
         IT.non_negative(Int, L)
-        sp && sym && L % 2 != 0 && checkerr(L,
+        sp && sym && L % 2 != 0 &&
+            checkerr(L,
                 "The desired number of links in a symmetric context should be even.")
     end
     sp ? (L, C, sym) : (L, C)
@@ -204,7 +227,7 @@ function check_against_potential(md, bp, data)
             mref = to_mref((i, j), md, first(SL.Web(:trophic))),
         )
     end
-    A
+    data
 end
 iter_edges(adj::IT.BinAdjacency) = IT.iter(adj)
 iter_edges(A::SparseMatrix{Bool}) = EN.filter_map(zip(findnz(A)...)) do (i, j, v)
@@ -280,7 +303,7 @@ function potential_links(::Network, md::Model)
     ((i, j) for i in prods, j in prods if i != j) # i <-competes-> j
 end
 
-Nti.define_typical_nti(Competition, s, potential_links)
+Nti.define_typical_nti(Competition, s, potential_links, :gamma)
 
 const default = (;
     intensity = Nti.multiplex_defaults[:I][:competition],

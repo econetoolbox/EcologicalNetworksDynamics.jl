@@ -8,7 +8,8 @@ using EcologicalNetworksDynamics.Tests:
 using Random
 using Test
 
-const s, S = SL.Web(:competition)
+const w, W = SL.Web(:competition)
+const i, I = SL.EdgeField(:competition, :intensity)
 
 @testset "NonTrophicInteractions module." begin
 
@@ -74,12 +75,12 @@ end
     neither = "Neither connectance (C) or number of links (L) \
                has been specified for drawing random links."
     for Cst in [Top.Random, Top]
-        @bpfails(Cst(; L = 6, C = 8), Top.Random, :construct, (s, :noval, :uwhole, notboth))
-        @bpfails(Cst(; C = 1.5), Top.Random, :construct, (s, 1.5, (:u, :C), fraction))
-        @bpfails(Cst(; sym = true, L = 5), Top.Random, :construct, (s, 5, (:u, :L), even))
+        @bpfails(Cst(; L = 6, C = 8), Top.Random, :construct, (w, :noval, :uwhole, notboth))
+        @bpfails(Cst(; C = 1.5), Top.Random, :construct, (w, 1.5, (:u, :C), fraction))
+        @bpfails(Cst(; sym = true, L = 5), Top.Random, :construct, (w, 5, (:u, :L), even))
         @test Cst(; sym = false, L = 5).L == 5 # (although *that* is okay)
     end
-    @bpfails(Top.Random(;), Top.Random, :construct, (s, :noval, :uwhole, neither))
+    @bpfails(Top.Random(;), Top.Random, :construct, (w, :noval, :uwhole, neither))
     @argfails(Top(), "No argument provided.")
 
 
@@ -87,22 +88,22 @@ end
     # Early check (all available).
 
     bp.C = 8
-    addfails.@check(base + bp, [], (Top.Random, :early, (s, :noval, :uwhole, notboth)))
+    addfails.@check(base + bp, [], (Top.Random, :early, (w, :noval, :uwhole, notboth)))
 
     bp.L, bp.C = (nothing, -5)
-    addfails.@check(base + bp, [], (Top.Random, :early, (s, -5.0, (:u, :C), fraction)))
+    addfails.@check(base + bp, [], (Top.Random, :early, (w, -5.0, (:u, :C), fraction)))
 
     bp.L, bp.C = (5, nothing)
-    addfails.@check(base + bp, [], (Top.Random, :early, (s, 5, (:u, :L), even)))
+    addfails.@check(base + bp, [], (Top.Random, :early, (w, 5, (:u, :L), even)))
 
     bp.L, bp.C = (nothing, nothing)
-    addfails.@check(base + bp, [], (Top.Random, :early, (s, :noval, :uwhole, neither)))
+    addfails.@check(base + bp, [], (Top.Random, :early, (w, :noval, :uwhole, neither)))
 
     #---------------------------------------------------------------------------------------
     # Late check.
 
     # Additional checks that topology matches potential links for regular blueprints.
-    err = (s, true, (:m, ((:3, :c), (2, :b))), "Not a potential competition link.")
+    err = (w, true, (:m, ((:3, :c), (2, :b))), "Not a potential competition link.")
     addfails.@check(base + Top([
         0 0 0 0 0
         0 0 0 1 0
@@ -115,7 +116,7 @@ end
     bp.L = 8
     addfails.@check(base + bp, [],
         (Top.Random, :late,
-            (s, 8, (:u, :L), "There are only 6 potential links. Cannot ask for more.")))
+            (w, 8, (:u, :L), "There are only 6 potential links. Cannot ask for more.")))
 
     #---------------------------------------------------------------------------------------
     # Expand.
@@ -145,6 +146,20 @@ end
         0 0 0 0 1
         0 1 0 0 0
     ]
+
+end
+
+@testset "NTI Intensity components." begin
+
+    # A regular intensity component with all typical blueprints on it.
+    @test Nti.Competition.Intensity isa Component
+    Ity = Nti.Competition.Intensity
+    @test fieldnames(typeof(Ity)) == (:Raw, :Matrix, :Adjacency, :Flat)
+    @test fieldnames(Ity.Flat) == (:gamma,)
+    @test fieldtypes(Ity.Flat) == (Float64,)
+    @bpfails(Ity(-2), Ity.Flat, :construct, (i, -2.0, :uwhole, "Value cannot be negative."))
+    addfails.@missing(Model(Ity.Flat(2)),
+        Nti.Competition.Topology, Ity, [Ity.Flat], nothing)
 
 end
 

@@ -52,6 +52,15 @@
   m.trophic.matrix == [0 1; 0 0]
   ```
 
+- NTI can now depart from flat/uniform intensity,
+  with independent values on every edge, fixing the longstanding #82.
+  ```jl
+  Model(
+    Species("ab"), Foodweb([]),
+    Nti.Competition.Intensity([0 3; 2 0]),
+  ).competition.intensity # Two different values.
+  ```
+
 - TODO: construct blueprints from model
   *e.g.* `BodyMass(m), BodyMass.Raw(m), BodyMass.Map(m)` etc.
 

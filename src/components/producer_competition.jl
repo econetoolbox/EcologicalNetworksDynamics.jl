@@ -25,12 +25,14 @@ mutable struct Diagonal <: Blueprint
 end
 IT.register_blueprint(Diagonal, "diagonal/off-diagonal values"; s)
 
-early_check(diag, off) =
+function early_check(diag, off)
     for (name, value) in [(:diag, diag), (:off, off)]
         urefguard(name) do
             IT.early_check(s, value)
         end
     end
+    (diag, off)
+end
 
 function IT.construct(::Type{Diagonal}, a...; kw...)
     @kwargs_helpers kw

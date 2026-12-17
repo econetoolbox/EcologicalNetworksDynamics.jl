@@ -132,14 +132,14 @@ function define_web_field_component(
         quote
             $SL.component(::$S) = $cp
             (::$CP)($short, args...; kwargs...) =
-                $construct($s, $Singular, $short, args...; kwargs...)
+                $construct($s, $cp, $short, args...; kwargs...)
         end,
     )
 
     if may_flat(s)
         R = flat(s) # Receiver type.
         mod.eval(quote
-            (::$CP)($short::$R) = $Singular.Flat($short)
+            (::$CP)($short::$R) = $cp.Flat($short)
         end)
     end
 
