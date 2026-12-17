@@ -37,7 +37,7 @@ const AD = AliasingDicts
 
 # Bring this all together into a library for component authors.
 include("./Interface/Interface.jl")
-const IT = Interface
+using .Interface
 
 # The actual user-facing components of the package are defined there,
 # connecting them to the internals via the framework.
@@ -77,7 +77,6 @@ include("Tests/Tests.jl")
 # ==========================================================================================
 # Default exposed interface (+ components provide their own alongside their definition).
 
-using .Interface
 export Blueprint, Component, Model, has_component, Allometry
 export properties
 export extract, spextract

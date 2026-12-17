@@ -4,7 +4,6 @@ export has_component
 
 # For component authors, this is what these should almost always mean.
 const Blueprint = CS.Blueprint{Network}
-const BlueprintSum = CS.BlueprintSum{Network}
 const CompType = CS.CompType{Network}
 const Component = CS.Component{Network}
 export Blueprint, Component

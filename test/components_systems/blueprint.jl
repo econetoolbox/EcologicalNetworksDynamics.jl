@@ -18,7 +18,7 @@ Base.getproperty(s::System{Value}, name::Symbol) =
     name in fieldnames(System) ? getfield(s, name) : CS.value(s).d[name]
 
 # ==========================================================================================
-module Calls
+module Definitions
 
     using ..Blueprints: Value
 
@@ -30,7 +30,7 @@ module Calls
 
     comps(s) = collect(components(s))
     define_component(name, V = Value; kwargs...) =
-        CS.define_component(name, V, Calls; kwargs...)
+        CS.define_component(name, V, Definitions; kwargs...)
 
     @testset "Calls to define_blueprint()." begin
 

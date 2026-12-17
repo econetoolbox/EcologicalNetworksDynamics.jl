@@ -91,7 +91,7 @@ module ComponentsSystems
 
 using EcologicalNetworksDynamics:
     I, Option, argerr, Display, is_identifier_path, collect_path, last_in_path
-using .Display: rept, red, yellow, blue, cyan, black, italics, bold, reset
+using .Display: rept, red, yellow, blue, cyan, green, black, italics, bold, reset, join_elided
 
 using OrderedCollections
 
@@ -138,6 +138,7 @@ include("./component.jl") # <- But better start reading from this file.
 include("./blueprints.jl")
 include("./methods.jl")
 include("./properties.jl")
+include("./pack.jl")
 include("./plus_operator.jl")
 include("./add.jl")
 

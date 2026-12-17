@@ -108,14 +108,15 @@ end
 # ==========================================================================================
 # Entry point: add components from a set of blueprints.
 function add!(
-    system::System{V},
-    blueprints::Union{Blueprint{V},BlueprintSum{V}}...;
+    system::System,
+    blueprints::Union{Blueprint,BlueprintSum,BlueprintPack}...;
     # (see the documentation for `AddState` to understand the following options)
     defaults_status = (_) -> (),
     defaults = [],
-    hooks = Blueprint{V}[],
+    hooks = [],
     without = [],
-) where {V}
+)
+    V = system_value_type(system)
 
     # Construct internal state.
     add = AddState{V}(system)
@@ -129,14 +130,16 @@ function add!(
     # Extract blueprints from their sums.
     bps = []
     for bp in blueprints
-        terms = bp isa BlueprintSum ? bp.pack : (bp,)
+        terms = bp isa Blueprint ? (bp,) : blueprints(bp)
         for bp in terms
+            bp isa Blueprint{V} || argerr("Not a blueprint for $V: $bp.")
             push!(bps, bp)
         end
     end
     blueprints = bps
 
     for h in hooks
+        h isa Blueprint{V} || argerr("Not a blueprint for $V: $h.")
         for H in componentsof(h)
             H in add.excluded && continue
             add.hooks[H] = h

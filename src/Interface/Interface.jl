@@ -145,6 +145,7 @@ using OrderedCollections
 using SparseArrays
 
 const IT = Interface
+export IT
 
 # Dedicate framework to the specific `Network` value.
 include("model.jl")
