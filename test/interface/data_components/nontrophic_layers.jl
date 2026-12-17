@@ -10,6 +10,7 @@ using Test
 
 const w, W = SL.Web(:competition)
 const i, I = SL.EdgeField(:competition, :intensity)
+const f, F = SL.GraphField(:competition_functional_form)
 
 @testset "NonTrophicInteractions module." begin
 
@@ -19,7 +20,7 @@ const i, I = SL.EdgeField(:competition, :intensity)
 
 end
 
-@testset "NTI Topology components" begin
+@testset "NTI.Topology components" begin
 
     @test Nti.Competition.Topology isa Component
     Top = Nti.Competition.Topology
@@ -149,7 +150,7 @@ end
 
 end
 
-@testset "NTI Intensity components." begin
+@testset "NTI.Intensity components." begin
 
     # A regular intensity component with all typical blueprints on it.
     @test Nti.Competition.Intensity isa Component
@@ -160,6 +161,30 @@ end
     @bpfails(Ity(-2), Ity.Flat, :construct, (i, -2.0, :uwhole, "Value cannot be negative."))
     addfails.@missing(Model(Ity.Flat(2)),
         Nti.Competition.Topology, Ity, [Ity.Flat], nothing)
+
+end
+
+@testset "NTI.FunctionalForm components." begin
+
+    @test Nti.Competition.FunctionalForm isa Component
+    FF = Nti.Competition.FunctionalForm
+    @test_disp(FF,
+        """
+        NontrophicInteractions.Competition.FunctionalForm \
+        (component for $(ST.Network), expandable from:
+          Raw: function(gamma, dgamma) -> effect,
+        )\
+        """)
+    @test fieldnames(typeof(FF)) == (:Raw,)
+    @test fieldnames(FF.Raw) == (:fn,)
+    @test fieldtypes(FF.Raw) == (Function,)
+    @bpfails(
+        FF(sqrt),
+        FF.Raw,
+        :construct,
+        (f, sqrt, :uwhole,
+            "Function cannot be called as #sqrt(Float64, Float64).")
+    )
 
 end
 

@@ -87,6 +87,8 @@ function define_typical_nti(
     )
     extract(bpname) = mod.eval(:(Blueprints.$bpname)) # (required to reach toplevel again)
 
+    #---------------------------------------------------------------------------------------
+
     # The actual topology component brings effective links to the model.
     Topology, _Topology = IT.define_reflexive_web_component(mod, s;
         componentname = :Topology,
@@ -105,9 +107,11 @@ function define_typical_nti(
         )
     end
 
+    #---------------------------------------------------------------------------------------
     # The intensity component (and its default blueprints) bring values to the edges.
-    w = SL.webname(s)
-    i, I = SL.EdgeField(w, :intensity)
+
+    wb = SL.webname(s)
+    i, I = SL.EdgeField(wb, :intensity)
     w, W = SL.name_variants(s)
     IT.eval(
         quote
@@ -124,6 +128,26 @@ function define_typical_nti(
     Intensity, _Intensity = IT.eval(quote
         define_web_field_component($mod, $i; componentname = :Intensity)
     end)
+
+    #---------------------------------------------------------------------------------------
+    # The functional form component bring a single graph-level data.
+
+    f, F = SL.GraphField(Symbol(wb, :_functional_form))
+    IT.eval(
+        quote
+            SL.name_variants(::$F) =
+                $(:fn, Symbol(w, :_functional_form), Symbol(W, :FunctionalForm))
+            SL.type(::$F) = Function
+            IT.early_check(::$F, fn) = IT.callable(fn, Float64, Float64)
+        end,
+    )
+    FunctionalForm, _FunctionalForm = IT.eval(
+        quote
+            define_graph_field($mod, $f; componentname = :FunctionalForm,
+                raw_from = "function($($("$short")), d$($("$short"))) -> effect",
+            )
+        end,
+    )
 
 end
 
@@ -304,6 +328,8 @@ function potential_links(::Network, md::Model)
 end
 
 Nti.define_typical_nti(Competition, s, potential_links, :gamma)
+
+const default_functional_form = Nti.default_competition_functional_form
 
 const default = (;
     intensity = Nti.multiplex_defaults[:I][:competition],

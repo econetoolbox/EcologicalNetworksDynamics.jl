@@ -6,7 +6,9 @@ Typical setup for a component bringing a new graph-level scalar data to the netw
 The data is passed as-is to the internals, so it is enforced to be immutable.
 Returns the defined component and its type.
 """
-function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.CamelCase(s))
+function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.CamelCase(s),
+    raw_from = "raw $(SL.snake_case(s)) value",
+)
     S = typeof(s)
     shortname, singular, Singular = SL.name_variants(s)
 
@@ -33,7 +35,7 @@ function define_graph_field(mod::Module, s::SL.GraphField; componentname = SL.Ca
                     @bp_construct Raw
                 end
                 export Raw
-                IT.register_blueprint(Raw, "raw $($("$singular")) value"; s)
+                IT.register_blueprint(Raw, $raw_from; s)
 
                 end
             end

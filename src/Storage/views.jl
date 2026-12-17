@@ -53,6 +53,7 @@ function is_deep_immutable(T::Type)
     # https://julialang.zulipchat.com/#narrow/channel/137791-general/topic/.60ismutabletype.28Symbol.29.20.3D.3D.20true.60.3F/with/559067472
     T === String && return true
     T === Symbol && return true
+    T <: Function && return true
     if T isa Union
         (; a, b) = T
         is_deep_immutable(a) && is_deep_immutable(b)
