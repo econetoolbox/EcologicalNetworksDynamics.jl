@@ -49,6 +49,18 @@ end
     fw = Foodweb(A)
     base = Model(Species("abcde"), fw)
 
+    # Potential links for the layer have been brought by the foodweb
+    # but they are only lazily calculated when needed.
+    @test !haskey(ST.network(base).webs, :potential_competition)
+    @test base.potential_competition.mask == [
+        0 0 0 0 0
+        0 0 0 1 1
+        0 0 0 0 0
+        0 1 0 0 1
+        0 1 0 1 0
+    ]
+    @test haskey(ST.network(base).webs, :potential_competition)
+
     #---------------------------------------------------------------------------------------
     # Construct.
 
@@ -117,8 +129,22 @@ end
         0 0 0 0 0
         0 1 0 0 0
     ]
-
-    # TODO: check *lazy* web calculation.
+    m = base + Top(; L = 4) # Draw links by symmetric pairs.
+    @test m.competition.mask == [
+        0 0 0 0 0
+        0 0 0 1 0
+        0 0 0 0 0
+        0 1 0 0 1
+        0 0 0 1 0
+    ]
+    m = base + Top(; L = 3, sym = false) # Or assymetrically.
+    @test m.competition.mask == [
+        0 0 0 0 0
+        0 0 0 1 0
+        0 0 0 0 0
+        0 0 0 0 1
+        0 1 0 0 0
+    ]
 
 end
 
