@@ -70,8 +70,8 @@ function define_typical_nti(
             quote
                 module Blueprints
                 using EcologicalNetworksDynamics.Interface:
-                    IT, SL, Blueprint, Option, @bp_construct
-                const s, Nti = $s, $Nti
+                    IT, SL, CS, Blueprint, Option, @bp_construct
+                const s = $s
                 mutable struct Random <: $RandomTopology
                     L::Option{Int64}   # Conceptually a..
                     C::Option{Float64} # .. runtime-checked enum.
@@ -85,7 +85,7 @@ function define_typical_nti(
             end
         ).args |> last,
     )
-    extract(bpname) = mod.eval(:(Blueprints.$bpname)) # (required to reach toplevel again)
+    exbp(bpname::Symbol) = bps.eval(bpname) # (required to reach toplevel again)
 
     #---------------------------------------------------------------------------------------
 
@@ -93,16 +93,16 @@ function define_typical_nti(
     Topology, _Topology = IT.define_reflexive_web_component(mod, s;
         componentname = :Topology,
         requires = [EN.Foodweb],
-        blueprints = [extract(:Random)],
+        blueprints = [exbp(:Random)],
         super = LayerTopology,
     )
 
     # Extra indirection required to perform further late-checking.
     for BP in [Topology.Matrix, Topology.Adjacency]
-        eval(
+        IT.eval(
             quote
-                $IT.bp_late_check(md::Model, BP::$BP, data) =
-                    Nti.nti_late_check(md::Model, BP, data)
+                bp_late_check(md::Model, BP::$BP, data) =
+                    $Nti.nti_late_check(md::Model, BP, data)
             end,
         )
     end
@@ -158,6 +158,14 @@ function define_typical_nti(
     IT.eval(quote
         SL.name_variants(::$L) = $(Symbol(), Symbol(w, :_layer), Symbol(W, :Layer))
     end)
+
+    # It has a blueprint that brings them all anyway.
+    Pack = CS.define_blueprint_pack(mod, :Pack;
+        topology = Topology,
+        intensity = Intensity,
+        functional_form = FunctionalForm,
+    )
+
     Layer, _Layer = IT.eval(
         quote
             define_graph_field($mod, $l;

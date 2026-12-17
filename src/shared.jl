@@ -1,5 +1,14 @@
 # A collection of small utils shared throughout the project.
 
+"Compare for equality field by field."
+function fieldwise_eq(a::T, b::T) where {T}
+    for fname in fieldnames(T)
+        fa, fb = getfield.((a, b), fname)
+        fa == fb || return false
+    end
+    true
+end
+
 #-------------------------------------------------------------------------------------------
 "Filter + map over iterator. The last argument explains which values to filter out."
 filter_map(f, it, filter = !isnothing) = I.map(something, I.filter(filter, I.map(f, it)))

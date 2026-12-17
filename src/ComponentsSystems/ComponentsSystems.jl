@@ -90,7 +90,7 @@ This *may* make it useless to ever feature component removal.
 module ComponentsSystems
 
 using EcologicalNetworksDynamics:
-    I, Option, argerr, Display, is_identifier_path, collect_path, last_in_path
+    EN, I, Option, argerr, Display, is_identifier_path, collect_path, last_in_path
 using .Display: rept, red, yellow, blue, cyan, green, black, italics, bold, reset, join_elided
 
 using OrderedCollections

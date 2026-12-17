@@ -1,3 +1,4 @@
+"Test the packing of blueprints together into convenience aggregates."
 module PackTest
 
 using EcologicalNetworksDynamics.ComponentsSystems: CS, System, has_component
@@ -53,20 +54,14 @@ define_component(name, V = Value; kwargs...) =
 # Works with a component to expand into.
 for C in [:A, :B, :C, :D, :X, :Y]
     define_component(C; blueprints = [:b => getfield(Blueprints, C)])
+    eval(quote
+        (::typeof($C))(args...; kwargs...) = $C.b(args...; kwargs...)
+    end)
 end
 local A, B, C, D, X, Y # (reassure JuliaLS)
 
-# Define packed blueprints.
-struct Sub <: CS.BlueprintPack
-    a::A.b
-    c::C.b
-end
-struct Pack <: CS.BlueprintPack
-    b::B.b
-    sub::Sub
-    d::D.b
-end
-
+const Sub = CS.define_blueprint_pack(PackTest, :Sub; a = A, c = C)
+const Pack = CS.define_blueprint_pack(PackTest, :Pack; b = B, sub = Sub, d = D)
 CS.default(::Type{Sub}, ::Val{:c}) = ("u", :v)
 CS.default(::Type{Pack}, ::Val{:b}) = 8
 
@@ -108,14 +103,27 @@ CS.default(::Type{Pack}, ::Val{:b}) = 8
     end
 
     # Seamlessly combine with sums and etc.
-    hasall(s) = for cp in [A, B, C, D, X, Y]
-        @test has_component(s, cp)
-    end
+    hasall(s) =
+        for cp in [A, B, C, D, X, Y]
+            @test has_component(s, cp)
+        end
 
     x, y = X.b(), Y.b()
     hasall(e + x + pk + y)
     hasall(e + pk + x + y)
     hasall(e + x + y + pk)
+
+    # Edit fields by implicitly calling constructors.
+    pk.d = ("E", :F)
+    pk.sub.a = 7
+    @test pk.d == D.b("E", :F)
+    @test pk.sub.a == A.b(7)
+
+    # Although direct blueprint input is also ok.
+    pk.b = B.b(8)
+    pk.sub.c = C.b("U", :V)
+    @test pk.b == B.b(8)
+    @test pk.sub.c == C.b("U", :V)
 
 end
 
