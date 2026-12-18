@@ -4,7 +4,7 @@ module NonTrophicLayers
 using EcologicalNetworksDynamics
 
 using EcologicalNetworksDynamics.Tests:
-    EN, ST, SL, Option, @test_disp, @bpfails, addfails, @argfails
+    EN, ST, CS, SL, Option, @test_disp, @bpfails, addfails, @argfails
 using Random
 using Test
 
@@ -189,7 +189,7 @@ end
 
 end
 
-@testset "NTI.Layer component and blueprint pack." begin
+@testset "NTI.Layer component." begin
 
     @test Nti.Competition.Layer isa Component
     Lr = Nti.Competition.Layer
@@ -201,7 +201,9 @@ end
         )\
         """)
     @test fieldnames(Lr.Raw) == ()
+
     bp = Lr.Raw()
+    @test bp == Lr()
 
     # This brings nothing, but marks the presence
     # of all the components required for the NTI.
@@ -217,6 +219,32 @@ end
     m += Nti.Competition.FunctionalForm((x, dx) -> x + dx)
     m += bp
     @test has_component(m, Lr)
+
+end
+
+@testset "NTI.Pack." begin
+
+    @test Nti.Competition.Pack <: CS.BlueprintPack
+    Pk = Nti.Competition.Pack
+    @test_disp(Pk,
+        """
+        $Pk:
+          .topology: NontrophicInteractions.Competition.Topology
+          .intensity: NontrophicInteractions.Competition.Intensity
+          .functional_form: NontrophicInteractions.Competition.FunctionalForm
+          .layer: NontrophicInteractions.Competition.Layer\
+        """)
+
+    # Not all inputs required, because there are defaults to ease things up.
+    pk = Pk(; topology = (; L = 2))
+    @test pk.topology == Nti.Competition.Topology.Random(; L = 2)
+    @test pk.intensity == Nti.Competition.Intensity.Flat(1)
+    @test pk.functional_form.fn === Nti.Competition.default.functional_form
+    @test pk.layer == Nti.Competition.Layer()
+
+    Random.seed!(12)
+    m = base + pk
+    @test has_component(m, Nti.Competition.Layer) # And therefore all others.
 
 end
 

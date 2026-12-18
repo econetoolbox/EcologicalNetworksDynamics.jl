@@ -440,13 +440,4 @@ function disconnected_components(g::Topology)
 end
 export disconnected_components
 
-# Compare for equality field-by-field.
-function Base.:(==)(a::Topology, b::Topology)
-    for fname in fieldnames(Topology)
-        fa, fb = getfield.((a, b), fname)
-        fa == fb || return false
-    end
-    true
-end
-
 end

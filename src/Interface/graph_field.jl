@@ -69,7 +69,7 @@ function define_graph_field(mod::Module, s::SL.GraphField;
     IT.eval(
         quote
             SL.component(::$S) = $cp
-            (::$CP)(input) = $cp.Raw(input)
+            (::$CP)(args...; kwargs...) = $cp.Raw(args...; kwargs...)
             CS.shortline(io::IO, md::Model, ::$CP) = graph_scalar_shortline($s, io, md)
         end,
     )

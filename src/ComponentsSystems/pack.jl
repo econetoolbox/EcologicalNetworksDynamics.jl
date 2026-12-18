@@ -155,5 +155,19 @@ function packdisplay(io::IO, pk::BlueprintPack; level = 0)
         display_short(io, bp; color = true)
     end
 end
+Base.show(io::IO, ::MIME"text/plain", pk::BlueprintPack) = packdisplay(io, pk)
 
-Base.show(io::IO, pk::BlueprintPack) = packdisplay(io, pk)
+"Recursive display of components expected to be brought by the blueprints."
+function packdisplay(io::IO, ::Type{PK}; level = 0) where {PK<:BlueprintPack}
+    print(io, "$yellow$PK$reset:")
+    for fn in fieldnames(PK)
+        cst = constructor(PK, Val(fn))
+        print(io, "\n" * "  " ^ (level + 1) * ".$green$fn$reset: ")
+        if cst isa Type && cst <: BlueprintPack
+            packdisplay(io, cst; level = level + 1)
+            continue
+        end
+        compdisplay(io, cst; color = true)
+    end
+end
+Base.show(io::IO, ::MIME"text/plain", PK::Type{<:BlueprintPack}) = packdisplay(io, PK)

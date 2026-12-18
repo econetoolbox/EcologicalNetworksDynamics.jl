@@ -159,13 +159,6 @@ function define_typical_nti(
         SL.name_variants(::$L) = $(Symbol(), Symbol(w, :_layer), Symbol(W, :Layer))
     end)
 
-    # It has a blueprint that brings them all anyway.
-    Pack = CS.define_blueprint_pack(mod, :Pack;
-        topology = Topology,
-        intensity = Intensity,
-        functional_form = FunctionalForm,
-    )
-
     Layer, _Layer = IT.eval(
         quote
             define_graph_field($mod, $l;
@@ -173,6 +166,22 @@ function define_typical_nti(
                 raw_from = nothing,
                 requires = $[Topology, Intensity, FunctionalForm],
             )
+        end,
+    )
+
+    # It has a blueprint that brings them all anyway.
+    Pack = CS.define_blueprint_pack(mod, :Pack;
+        topology = Topology,
+        intensity = Intensity,
+        functional_form = FunctionalForm,
+        layer = Layer,
+    )
+
+    CS.eval(
+        quote
+            default(::Type{$Pack}, ::Val{:intensity}) = $mod.default.intensity
+            default(::Type{$Pack}, ::Val{:functional_form}) = $mod.default.functional_form
+            default(::Type{$Pack}, ::Val{:layer}) = ()
         end,
     )
 
